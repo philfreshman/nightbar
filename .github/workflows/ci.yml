@@ -59,11 +59,16 @@ jobs:
           echo "Changed files:"
           echo "$changed"
 
-          # The landing page has its own checks and no Swift code.
-          if echo "$changed" | grep -qv '^website/'; then
+          # Each part runs for its own code and for the files its checks read:
+          # tool config, the scripts CI runs, and its workflow. A change to
+          # ci.yml runs both. Docs, images, Resources/ and the release
+          # workflow run neither, as no check here reads them.
+          swift='^(Sources/|Tests/|Package\.swift$|\.swift-format$|\.swiftlint\.yml$|\.jscpd\.json$|scripts/find-dead-code\.sh$|\.github/actions/select-xcode/|\.github/workflows/(ci|swift)\.yml$)'
+          website='^(website/|install\.sh$|\.github/workflows/(ci|website)\.yml$)'
+          if echo "$changed" | grep -qE "$swift"; then
             echo "swift=true" >> "$GITHUB_OUTPUT"
           fi
-          if echo "$changed" | grep -qE '^(website/|install\.sh$|\.github/workflows/(ci|website)\.yml$)'; then
+          if echo "$changed" | grep -qE "$website"; then
             echo "website=true" >> "$GITHUB_OUTPUT"
           fi
 
@@ -86,15 +91,21 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - name: Fail if a check failed
+      # Passes only on "success" and "skipped". Any other result fails it,
+      # including ones GitHub does not document, such as "abandoned" when no
+      # macOS runner picked a job up.
+      - name: Fail unless every check passed or was skipped
         env:
           RESULTS: ${{ join(needs.*.result, ' ') }}
         run: |
           echo "Results: $RESULTS"
-          case " $RESULTS " in
-            *" failure "* | *" cancelled "*)
-              echo "::error::A check failed or was cancelled."
-              exit 1
-              ;;
-          esac
+          for result in $RESULTS; do
+            case "$result" in
+              success | skipped) ;;
+              *)
+                echo "::error::A check ended with '$result'."
+                exit 1
+                ;;
+            esac
+          done
           echo "Every check that had to run passed."
