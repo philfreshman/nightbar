@@ -17,8 +17,9 @@ export default defineConfig({
         actionTimeout: 5_000,
     },
     projects: [
-        { name: 'desktop', use: { ...devices['Desktop Chrome'] } },
-        { name: 'phone', use: { ...devices['Pixel 7'] } },
+        // A test tagged @desktop or @phone runs only at that size.
+        { name: 'desktop', use: { ...devices['Desktop Chrome'] }, grepInvert: /@phone/ },
+        { name: 'phone', use: { ...devices['Pixel 7'] }, grepInvert: /@desktop/ },
     ],
     webServer: {
         command: 'vp run build && node e2e/serve.ts',

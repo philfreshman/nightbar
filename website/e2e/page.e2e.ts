@@ -97,10 +97,12 @@ test.describe('the landing page', () => {
             page.getByRole('contentinfo').getByRole('link', { name: 'Install', exact: true }),
             sections.install,
         )
+
+        await page.getByRole('link', { name: 'Nightbar home' }).click()
+        await expect(page.getByRole('heading', { level: 1 })).toBeInViewport()
     })
 
-    test('scrolls to a section from the top bar', async ({ page, isMobile }) => {
-        test.skip(isMobile, 'The top bar hides its section links on narrow screens')
+    test('scrolls to a section from the top bar', { tag: '@desktop' }, async ({ page }) => {
         const topBar = page.getByRole('navigation', { name: 'Site' })
 
         await expectLinkScrollsTo(
@@ -113,9 +115,17 @@ test.describe('the landing page', () => {
             topBar.getByRole('link', { name: 'How it works' }),
             sections.how,
         )
+    })
 
-        await page.getByRole('link', { name: 'Nightbar home' }).click()
-        await expect(page.getByRole('heading', { level: 1 })).toBeInViewport()
+    test('hides the top bar section links on a phone', { tag: '@phone' }, async ({ page }) => {
+        const topBar = page.getByRole('navigation', { name: 'Site' })
+
+        for (const name of ['Install', 'How it works']) {
+            const link = topBar.getByRole('link', { name, includeHidden: true })
+            // toBeHidden also passes for a link that is missing, so check it is there first.
+            await expect(link).toBeAttached()
+            await expect(link).toBeHidden()
+        }
     })
 
     test('copies the install command', async ({ page, context }) => {
