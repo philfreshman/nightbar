@@ -10,15 +10,16 @@
         "check": "vp check",
         "fmt": "vp fmt",
         "lint": "vp lint",
-        "fallow": "fallow --fail-on-issues"
+        "fallow": "fallow --fail-on-issues",
+        "e2e": "playwright test"
     },
     "dependencies": {
         "@fontsource-variable/geist": "^5.3.0",
         "@fontsource-variable/geist-mono": "^5.3.0",
-        "@fontsource-variable/space-grotesk": "^5.3.0",
-        "@vercel/analytics": "^2.0.1"
+        "@fontsource-variable/space-grotesk": "^5.3.0"
     },
     "devDependencies": {
+        "@playwright/test": "^1.65.1",
         "fallow": "^3.49.0",
         "happy-dom": "^21.0.4",
         "typescript": "~7.0.2",
