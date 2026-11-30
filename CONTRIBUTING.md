@@ -149,7 +149,11 @@ bun run check   # format, lint and type check
 bun run fallow  # unused code, duplication and complexity
 bun run test
 bun run build   # writes website/dist/
+bunx playwright install chromium   # once, for the end-to-end tests
+bun run e2e     # builds, then checks the page in Chromium with its production headers
 ```
+
+The end-to-end tests in `website/e2e/` serve the built site with the headers from `vercel.json`, so they catch a script that the Content Security Policy blocks. They run at desktop and phone size.
 
 ## Releases
 
