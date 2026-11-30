@@ -3,3 +3,5 @@ dist/
 
 # Local design notes, not shared
 .design/
+test-results/
+playwright-report/

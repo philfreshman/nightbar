@@ -31,3 +31,13 @@ jobs:
       - run: vp run fallow
       - run: vp test
       - run: vp run build
+
+      # The end-to-end tests build the site again and serve it with the vercel.json headers.
+      - run: npx playwright install --with-deps chromium
+      - run: vp run e2e
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: e2e-results
+          path: website/test-results/
+          retention-days: 7
