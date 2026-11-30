@@ -59,11 +59,16 @@ jobs:
           echo "Changed files:"
           echo "$changed"
 
-          # The landing page has its own checks and no Swift code.
-          if echo "$changed" | grep -qv '^website/'; then
+          # Each part runs for its own code and for the files its checks read:
+          # tool config, the scripts CI runs, and its workflow. A change to
+          # ci.yml runs both. Docs, images, Resources/ and the release
+          # workflow run neither, as no check here reads them.
+          swift='^(Sources/|Tests/|Package\.swift$|\.swift-format$|\.swiftlint\.yml$|\.jscpd\.json$|scripts/find-dead-code\.sh$|\.github/actions/select-xcode/|\.github/workflows/(ci|swift)\.yml$)'
+          website='^(website/|install\.sh$|\.github/workflows/(ci|website)\.yml$)'
+          if echo "$changed" | grep -qE "$swift"; then
             echo "swift=true" >> "$GITHUB_OUTPUT"
           fi
-          if echo "$changed" | grep -qE '^(website/|install\.sh$|\.github/workflows/(ci|website)\.yml$)'; then
+          if echo "$changed" | grep -qE "$website"; then
             echo "website=true" >> "$GITHUB_OUTPUT"
           fi
 
