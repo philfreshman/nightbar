@@ -1,0 +1,111 @@
+name: CI
+
+# Runs on every pull request, whatever its base branch (so stacked pull
+# requests are checked too), and on every push to development. It works out
+# which parts of the repository changed and runs only their checks: the app
+# (swift.yml) and the nightbar.app landing page (website.yml). The last job,
+# "All checks passed", always runs and fails if any check failed, so it can be
+# the one required check on development, which lets "Merge when ready" wait for
+# it. A check that did not need to run counts as passed.
+#
+# A release pull request from development into main skips the checks: the push
+# run on development already checked the same commit, and its result shows on
+# the pull request. See CONTRIBUTING.md.
+on:
+  pull_request:
+  push:
+    branches: [development]
+
+permissions:
+  contents: read
+
+# Pull request runs are grouped by pull request number, not github.ref: a run
+# for an already merged pull request gets the base branch as its ref, so it
+# would share a group with the push run on development and cancel it. A new
+# commit on a pull request cancels its older run; every push to development
+# runs to the end.
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  changes:
+    name: Find changed parts
+    if: github.head_ref != 'development'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      swift: ${{ steps.changes.outputs.swift }}
+      website: ${{ steps.changes.outputs.website }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      # A pull request run checks out the merge of the pull request into its
+      # base, whose first parent is the base, so HEAD^1 to HEAD is exactly what
+      # the pull request changes.
+      - name: List changed files
+        id: changes
+        env:
+          EVENT: ${{ github.event_name }}
+          BEFORE: ${{ github.event.before }}
+        run: |
+          if [ "$EVENT" = "pull_request" ]; then
+            changed=$(git diff --name-only HEAD^1 HEAD)
+          else
+            changed=$(git diff --name-only "$BEFORE" HEAD)
+          fi
+          echo "Changed files:"
+          echo "$changed"
+
+          # Each part runs for its own code and for the files its checks read:
+          # tool config, the scripts CI runs, and its workflow. A change to
+          # ci.yml runs both. Docs, images, Resources/ and the release
+          # workflow run neither, as no check here reads them.
+          swift='^(Sources/|Tests/|Package\.swift$|\.swift-format$|\.swiftlint\.yml$|\.jscpd\.json$|scripts/find-dead-code\.sh$|\.github/actions/select-xcode/|\.github/workflows/(ci|swift)\.yml$)'
+          website='^(website/|install\.sh$|\.github/workflows/(ci|website)\.yml$)'
+          if echo "$changed" | grep -qE "$swift"; then
+            echo "swift=true" >> "$GITHUB_OUTPUT"
+          fi
+          if echo "$changed" | grep -qE "$website"; then
+            echo "website=true" >> "$GITHUB_OUTPUT"
+          fi
+
+  swift:
+    name: Swift
+    needs: changes
+    if: needs.changes.outputs.swift == 'true'
+    uses: ./.github/workflows/swift.yml
+
+  website:
+    name: Website
+    needs: changes
+    if: needs.changes.outputs.website == 'true'
+    uses: ./.github/workflows/website.yml
+
+  passed:
+    name: All checks passed
+    needs: [changes, swift, website]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      # Passes only on "success" and "skipped". Any other result fails it,
+      # including ones GitHub does not document, such as "abandoned" when no
+      # macOS runner picked a job up.
+      - name: Fail unless every check passed or was skipped
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "Results: $RESULTS"
+          for result in $RESULTS; do
+            case "$result" in
+              success | skipped) ;;
+              *)
+                echo "::error::A check ended with '$result'."
+                exit 1
+                ;;
+            esac
+          done
+          echo "Every check that had to run passed."

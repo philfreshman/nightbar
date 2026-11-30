@@ -1,29 +1,12 @@
 name: Website
 
-# Checks the nightbar.app landing page in website/. Vercel deploys it on its own.
-# A release pull request from development into main skips its own run: the
-# push run on development already checked the same commit.
+# Checks the nightbar.app landing page in website/. ci.yml calls it when a pull
+# request or a push to development changes the website. Vercel deploys it on its own.
 on:
-  pull_request:
-    paths:
-      - "website/**"
-      - "install.sh"
-      - ".github/workflows/website.yml"
-  push:
-    branches: [development]
-    paths:
-      - "website/**"
-      - "install.sh"
-      - ".github/workflows/website.yml"
+  workflow_call:
 
 permissions:
   contents: read
-
-# Grouped by pull request number, as in swift.yml: a run for an already merged
-# pull request gets the base branch as its ref and would cancel the push run.
-concurrency:
-  group: website-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 defaults:
   run:
@@ -32,7 +15,6 @@ defaults:
 jobs:
   check:
     name: Check, test and build
-    if: github.head_ref != 'development'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -49,3 +31,13 @@ jobs:
       - run: vp run fallow
       - run: vp test
       - run: vp run build
+
+      # The end-to-end tests build the site again and serve it with the vercel.json headers.
+      - run: npx playwright install --with-deps chromium
+      - run: vp run e2e
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: e2e-results
+          path: website/test-results/
+          retention-days: 7

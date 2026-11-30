@@ -1,39 +1,19 @@
 name: Swift
 
-# Builds, tests and checks the app on every pull request, whatever its base
-# branch (so stacked pull requests are checked too), and on every push to
-# development. A release pull request from development into main skips its
-# own run: the push run on development already checked the same commit, and
-# its result shows on the pull request. A pull request can't bring
-# back warnings, formatting or lint problems, dead code or copied code.
+# Builds, tests and checks the app. ci.yml calls it when a pull request or a
+# push to development changes anything outside website/. A pull request can't
+# bring back warnings, formatting or lint problems, dead code or copied code.
 # See CONTRIBUTING.md.
 on:
-  pull_request:
-    # The landing page has its own checks (website.yml) and no Swift code.
-    paths-ignore:
-      - "website/**"
-  push:
-    branches: [development]
-    paths-ignore:
-      - "website/**"
+  workflow_call:
 
 permissions:
   contents: read
-
-# Pull request runs are grouped by pull request number, not github.ref: a run
-# for an already merged pull request gets the base branch as its ref, so it
-# would share a group with the push run on development and cancel it. A new
-# commit on a pull request cancels its older run; every push to development
-# runs to the end.
-concurrency:
-  group: swift-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 # .build is not cached: a clean build takes about a minute.
 jobs:
   build:
     name: Build, test and find dead code
-    if: github.head_ref != 'development'
     runs-on: macos-26
     timeout-minutes: 30
     steps:
@@ -64,7 +44,6 @@ jobs:
 
   lint:
     name: Format and lint
-    if: github.head_ref != 'development'
     runs-on: macos-26
     timeout-minutes: 15
     steps:
@@ -90,7 +69,6 @@ jobs:
 
   duplication:
     name: Find duplicated code
-    if: github.head_ref != 'development'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
