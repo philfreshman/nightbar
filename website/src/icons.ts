@@ -146,14 +146,6 @@ const shapes = {
             <path d="m9 12 2.2 2.2L15.5 10" />
         `),
     },
-    download: {
-        viewBox: '0 0 24 24',
-        content: line(
-            /* HTML */ `<path
-                d="M12 3.5v11m-4.5-4.5L12 14.5l4.5-4.5M4.5 17.5v1.25c0 .97.78 1.75 1.75 1.75h11.5c.97 0 1.75-.78 1.75-1.75V17.5"
-            />`,
-        ),
-    },
     arrow: {
         viewBox: '0 0 24 24',
         content: line(/* HTML */ `<path d="M5 12h14m-5.5-5.5L19 12l-5.5 5.5" />`),
@@ -165,10 +157,6 @@ const shapes = {
     play: {
         viewBox: '0 0 24 24',
         content: line(/* HTML */ `<path d="M8 5.5v13l10.5-6.5z" />`),
-    },
-    check: {
-        viewBox: '0 0 24 24',
-        content: line(/* HTML */ `<path d="m5.5 12.5 4 4 9-9" />`),
     },
     copy: {
         viewBox: '0 0 24 24',
