@@ -151,21 +151,6 @@ p {
     border-color: var(--fog);
 }
 
-.button.primary {
-    border-color: transparent;
-    color: var(--ink);
-    background: var(--accent-blend) border-box;
-    box-shadow:
-        0 0 0 4px var(--accent-soft),
-        0 10px 40px -12px rgb(var(--violet-rgb) / 0.6);
-}
-
-.button.primary:hover {
-    box-shadow:
-        0 0 0 6px rgb(var(--accent-rgb) / 0.2),
-        0 14px 50px -10px rgb(var(--violet-rgb) / 0.75);
-}
-
 .button.ghost {
     background: transparent;
     border-color: transparent;
