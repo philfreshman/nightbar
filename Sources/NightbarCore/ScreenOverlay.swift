@@ -71,7 +71,7 @@ final class ScreenOverlay {
 
     /// Changes the colours of the contrast layer. Does nothing when the screen has none.
     func setRemap(_ remap: ColorRemap) {
-        (contrastLayer?.contentView as? ColorRemapView)?.remap = remap
+        (contrastLayer?.contentView as? ColorRemapView)?.remaps = [remap]
     }
 
     /// Makes the windows transient while their Space is shown and stationary while it is not (see
@@ -120,7 +120,7 @@ final class ScreenOverlay {
         let window = makeOverlayWindow(frame: screen.menuBarFrame, level: contrastLevel)
         window.backgroundColor = .clear
         window.isOpaque = false
-        let remapView = ColorRemapView(remap: remap)
+        let remapView = ColorRemapView(remaps: [remap])
         remapView.addSubview(makeBottomEdgeCover(width: window.frame.width))
         window.contentView = remapView
         return window
