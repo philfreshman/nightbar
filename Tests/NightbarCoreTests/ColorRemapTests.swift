@@ -3,46 +3,33 @@ import Testing
 @testable import NightbarCore
 
 struct ColorRemapTests {
-    /// The grey macOS lays over the black strip on a light wallpaper, from top to bottom.
-    private let greyOverStrip: [Float] = [0.45, 0.37, 0.29]
+    private let tolerance = ColorRemap.backgroundTolerance
 
-    /// The empty part of the battery icon on a dark menu bar, measured over the black strip.
-    private let batteryEmptyPart: Float = 0.45
+    @Test(arguments: [(Float(0), Float(0.9)), (0.45, 0), (0.29, 0)])
+    func turnsBackgroundBlackAndForegroundWhite(background: Float, foreground: Float) {
+        let remap = ColorRemap(background: background, foreground: foreground)
 
-    /// The menu bar text on a dark menu bar, measured over the black strip.
-    private let darkMenuBarText: Float = 0.9
-
-    @Test func lightMenuBarTurnsBlackTextWhite() {
-        #expect(ColorRemap.lightMenuBar.apply(0) == 1)
+        #expect(remap.apply(background) == 0)
+        #expect(abs(remap.apply(foreground) - 1) < 0.0001)
     }
 
-    @Test func lightMenuBarTurnsGreyBlack() {
-        for grey in greyOverStrip {
-            #expect(ColorRemap.lightMenuBar.apply(grey) == 0)
+    /// A part drawn at some strength between background and foreground keeps that strength, less
+    /// the share near the background that turns black.
+    @Test(arguments: [Float(0.1), 0.27, 0.3, 0.5, 0.75])
+    func keepsPartStrength(strength: Float) {
+        for (background, foreground): (Float, Float) in [(0, 0.9), (0.45, 0), (0.29, 0)] {
+            let remap = ColorRemap(background: background, foreground: foreground)
+            let value = background + strength * (foreground - background)
+
+            #expect(abs(remap.apply(value) - (strength - tolerance) / (1 - tolerance)) < 0.0001)
         }
     }
 
-    @Test func darkMenuBarKeepsWhiteTextWhite() {
-        #expect(ColorRemap.darkMenuBar.apply(1) == 1)
-    }
+    @Test func turnsValuesNearTheBackgroundBlack() {
+        let remap = ColorRemap(background: 0.45, foreground: 0)
 
-    @Test func darkMenuBarKeepsTextNearlyWhite() {
-        #expect(ColorRemap.darkMenuBar.apply(darkMenuBarText) >= 0.85)
-    }
-
-    @Test func darkMenuBarTurnsBlackAndFaintGreyBlack() {
-        for grey: Float in [0, 0.1, 0.19] {
-            #expect(ColorRemap.darkMenuBar.apply(grey) == 0)
-        }
-    }
-
-    @Test func darkMenuBarKeepsGreyIconPartsGrey() {
-        #expect((0.25...0.5).contains(ColorRemap.darkMenuBar.apply(batteryEmptyPart)))
-    }
-
-    @Test func picksRemapForMenuBarAppearance() {
-        #expect(ColorRemap.forMenuBar(isDark: true) == .darkMenuBar)
-        #expect(ColorRemap.forMenuBar(isDark: false) == .lightMenuBar)
+        #expect(remap.apply(0.45 * (1 - tolerance)) == 0)
+        #expect(remap.apply(0.5) == 0)
     }
 
     @Test func matrixAppliesRemapToColourChannelsAndKeepsAlpha() {
