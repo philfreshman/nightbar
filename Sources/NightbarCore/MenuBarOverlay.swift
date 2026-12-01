@@ -19,7 +19,7 @@ final class MenuBarOverlay: NSObject {
     var isMenuBarDark = true {
         didSet {
             for overlay in screenOverlays {
-                overlay.setRemap(remap)
+                overlay.setShading(shading)
             }
         }
     }
@@ -42,7 +42,7 @@ final class MenuBarOverlay: NSObject {
         }
     }
 
-    private var remap: ColorRemap {
+    private var shading: MenuBarShading {
         .forMenuBar(isDark: isMenuBarDark)
     }
 
@@ -105,7 +105,7 @@ final class MenuBarOverlay: NSObject {
         }
         guard !FullScreenDetection.showsFullScreenWindow(on: screen.displayID) else { return }
 
-        screenOverlays.append(ScreenOverlay(screen: screen, cornerRadius: cornerRadius, remap: remap))
+        screenOverlays.append(ScreenOverlay(screen: screen, cornerRadius: cornerRadius, shading: shading))
     }
 
     /// Covers the desktops the screen does not show now, so they are black before the user first
@@ -118,7 +118,7 @@ final class MenuBarOverlay: NSObject {
                 continue
             }
             screenOverlays.append(
-                ScreenOverlay(screen: screen, cornerRadius: cornerRadius, remap: remap, space: space))
+                ScreenOverlay(screen: screen, cornerRadius: cornerRadius, shading: shading, space: space))
         }
     }
 

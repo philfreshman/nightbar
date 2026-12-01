@@ -7,7 +7,7 @@ import AppKit
 /// looks black and the wallpaper itself stays untouched. On a light wallpaper that is not
 /// enough: macOS lays a grey gradient over the strip, and it may draw black text, because it
 /// picks the menu bar colours from the wallpaper and ignores windows. So a contrast layer sits
-/// over the menu bar and remaps its colours to black with white text (see `ColorRemap`).
+/// over the menu bar and remaps its colours to black with white text (see `MenuBarShading`).
 ///
 /// The corners sit above windows, so the screen area below the menu bar looks like a rounded
 /// rectangle even when a window fills it. They stay below menus, so menus are never cut off.
@@ -61,17 +61,18 @@ final class ScreenOverlay {
 
     /// Shows the windows on the active Space, or on `space` when given. That Space may be one the
     /// user has not visited yet.
-    init(screen: NSScreen, cornerRadius: CornerRadius, remap: ColorRemap, space: SpaceID? = nil) {
+    init(screen: NSScreen, cornerRadius: CornerRadius, shading: MenuBarShading, space: SpaceID? = nil) {
         displayID = screen.displayID
         strip = Self.makeStrip(for: screen)
-        contrastLayer = Self.makeContrastLayer(for: screen, remap: remap)
+        contrastLayer = Self.makeContrastLayer(for: screen, shading: shading)
         corners = Self.makeCorners(for: screen, radius: cornerRadius.points)
         show(on: space)
     }
 
-    /// Changes the colours of the contrast layer. Does nothing when the screen has none.
-    func setRemap(_ remap: ColorRemap) {
-        (contrastLayer?.contentView as? ColorRemapView)?.remaps = [remap]
+    /// Remaps the contrast layer for the menu bar's new colours. Does nothing when the screen has none.
+    func setShading(_ shading: MenuBarShading) {
+        guard let remapView = contrastLayer?.contentView as? ColorRemapView else { return }
+        remapView.remaps = shading.remaps(rowCount: remapView.remaps.count)
     }
 
     /// Makes the windows transient while their Space is shown and stationary while it is not (see
@@ -114,13 +115,17 @@ final class ScreenOverlay {
 
     /// Left out when the menu bar hides automatically: app windows then reach the top of the
     /// screen, and the remap would change their colours.
-    private static func makeContrastLayer(for screen: NSScreen, remap: ColorRemap) -> NSWindow? {
+    ///
+    /// The layer has one row per point of the menu bar's height, each remapped for the grey macOS
+    /// draws in that row.
+    private static func makeContrastLayer(for screen: NSScreen, shading: MenuBarShading) -> NSWindow? {
         guard screen.reservesSpaceForMenuBar else { return nil }
 
         let window = makeOverlayWindow(frame: screen.menuBarFrame, level: contrastLevel)
         window.backgroundColor = .clear
         window.isOpaque = false
-        let remapView = ColorRemapView(remaps: [remap])
+        let rowCount = max(Int(screen.menuBarFrame.height.rounded()), 1)
+        let remapView = ColorRemapView(remaps: shading.remaps(rowCount: rowCount))
         remapView.addSubview(makeBottomEdgeCover(width: window.frame.width))
         window.contentView = remapView
         return window
