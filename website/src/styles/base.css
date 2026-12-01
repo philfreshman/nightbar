@@ -13,10 +13,6 @@
     --violet-rgb: 154 107 255;
     --violet: rgb(var(--violet-rgb));
     --accent-blend: linear-gradient(100deg, var(--accent), var(--violet));
-    --arc: #7c5cff;
-    /* Grey film grain: blended with overlay it both lightens and darkens, like grain on a photo. */
-    --film-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='1 0 0 0 0 1 0 0 0 0 1 0 0 0 0 0 0 0 0 1'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-    --ember: #ff7a45;
     /* The wallpaper of the mock Macs: dark violet waves. */
     --wallpaper: url('../assets/wallpaper.webp') center / cover;
 
@@ -153,21 +149,6 @@ p {
 
 .button:hover {
     border-color: var(--fog);
-}
-
-.button.primary {
-    border-color: transparent;
-    color: var(--ink);
-    background: var(--accent-blend) border-box;
-    box-shadow:
-        0 0 0 4px var(--accent-soft),
-        0 10px 40px -12px rgb(var(--violet-rgb) / 0.6);
-}
-
-.button.primary:hover {
-    box-shadow:
-        0 0 0 6px rgb(var(--accent-rgb) / 0.2),
-        0 14px 50px -10px rgb(var(--violet-rgb) / 0.75);
 }
 
 .button.ghost {
