@@ -2,25 +2,10 @@
 ///
 /// On a light wallpaper macOS lays a grey gradient over the black strip, and it may draw black
 /// text. Windows cannot change either, so Nightbar redraws the menu bar through this remap: the
-/// grey becomes black and the text becomes white.
+/// grey becomes black and the text becomes white (see `MenuBarShading`).
 struct ColorRemap: Equatable {
     let gain: Float
     let offset: Float
-
-    /// For a light menu bar: black text over grey. Turns the text white and the grey black.
-    static let lightMenuBar = Self(gain: -3.5, offset: 1)
-
-    /// For a dark menu bar: white text over black. Turns faint grey up to 0.2 black and keeps the
-    /// rest close to how macOS draws it.
-    ///
-    /// macOS lays no grey gradient over the strip under a dark menu bar, but its icons have grey
-    /// parts, such as the empty part of the battery (about 0.45). A steeper remap would turn them
-    /// black too and leave only the white parts.
-    static let darkMenuBar = Self(gain: 1.25, offset: -0.25)
-
-    static func forMenuBar(isDark: Bool) -> Self {
-        isDark ? .darkMenuBar : .lightMenuBar
-    }
 
     /// The new value of one colour channel, from 0 to 1.
     func apply(_ value: Float) -> Float {
@@ -35,5 +20,26 @@ struct ColorRemap: Equatable {
             0, 0, gain, 0, offset,
             0, 0, 0, 1, 0,
         ]
+    }
+}
+
+extension ColorRemap {
+    /// How far from the background, as a share of the way to the foreground, a value still turns
+    /// black. A background a little off the one Nightbar expects then still looks black instead
+    /// of dark grey.
+    static let backgroundTolerance: Float = 0.05
+
+    /// Turns `background` black and `foreground` white, and every value between them into the
+    /// matching grey, without cutting any off.
+    ///
+    /// macOS draws the faint parts of icons, such as missing Wi-Fi bars, quiet speaker waves or
+    /// the empty part of the battery, as the foreground at part strength over the background. A
+    /// part drawn at 30 % of the way from the background to the foreground comes out at 30 %
+    /// white, so it looks the same as macOS would draw it in white on black. Values within
+    /// `backgroundTolerance` of the background turn black.
+    init(background: Float, foreground: Float) {
+        let black = background + Self.backgroundTolerance * (foreground - background)
+        gain = 1 / (foreground - black)
+        offset = -black * gain
     }
 }
