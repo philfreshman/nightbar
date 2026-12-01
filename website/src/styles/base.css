@@ -13,9 +13,6 @@
     --violet-rgb: 154 107 255;
     --violet: rgb(var(--violet-rgb));
     --accent-blend: linear-gradient(100deg, var(--accent), var(--violet));
-    --arc: #7c5cff;
-    /* Grey film grain: blended with overlay it both lightens and darkens, like grain on a photo. */
-    --film-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='1 0 0 0 0 1 0 0 0 0 1 0 0 0 0 0 0 0 0 1'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
     /* The wallpaper of the mock Macs: dark violet waves. */
     --wallpaper: url('../assets/wallpaper.webp') center / cover;
 
