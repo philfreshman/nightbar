@@ -7,6 +7,12 @@ export const links = {
     installScriptSource: `${repository}/blob/main/install.sh`,
 } as const
 
+/**
+ * What links to parts of the landing page start with: nothing on the landing page itself, so
+ * they only scroll, and '/' on any other page, so they lead back to the landing page first.
+ */
+export type LandingPagePath = '' | '/'
+
 export const installCommand = 'curl -fsSL https://nightbar.app/install.sh | bash'
 
 /**
