@@ -1,24 +1,36 @@
 import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
+import { basename } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { defineConfig, lazyPlugins, type Plugin, type Rolldown } from 'vite-plus'
-import { renderPage } from './src/page.ts'
+import { renderNotFoundPage, renderPage } from './src/page.ts'
 
 const PAGE_PLACEHOLDER = '<!--page-->'
 
 // install.sh lives at the repo root so people find it on GitHub; serve it at /install.sh too.
 const installScript = new URL('../install.sh', import.meta.url)
 
+/** Each HTML page and what renders its body. Vercel serves 404.html for unknown paths. */
+const pages: Record<string, () => string> = {
+    'index.html': renderPage,
+    '404.html': renderNotFoundPage,
+}
+
 /**
- * Renders the page into index.html at build time, so the content is in the initial HTML
+ * Renders each page into its HTML file at build time, so the content is in the initial HTML
  * instead of being injected by JavaScript after load.
  * Runs before Vite's own HTML processing, so the asset paths in the markup still get hashed.
  */
-function prerenderPage(): Plugin {
+function prerenderPages(): Plugin {
     return {
-        name: 'nightbar-prerender-page',
+        name: 'nightbar-prerender-pages',
         transformIndexHtml: {
             order: 'pre',
-            handler: (html) => html.replace(PAGE_PLACEHOLDER, renderPage()),
+            handler: (html, { filename }) => {
+                const render = pages[basename(filename)]
+                if (!render) throw new Error(`No page renders into ${filename}`)
+                return html.replace(PAGE_PLACEHOLDER, render())
+            },
         },
     }
 }
@@ -178,11 +190,16 @@ function serveInstallScript(): Plugin {
 
 export default defineConfig({
     plugins: lazyPlugins(() => [
-        prerenderPage(),
+        prerenderPages(),
         inlineStylesheet(),
         inlineScriptWithContentSecurityPolicy(),
         serveInstallScript(),
     ]),
+    build: {
+        rolldownOptions: {
+            input: Object.keys(pages).map((page) => fileURLToPath(new URL(page, import.meta.url))),
+        },
+    },
     css: { postcss: { plugins: [fontDisplayOptional] } },
     fmt: {
         singleQuote: true,

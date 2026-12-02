@@ -2,6 +2,8 @@
     "$schema": "./node_modules/fallow/schema.json",
     // The fallow version in package.json; older releases may not know health.changeCoupling.
     "minimumVersion": "3.49.0",
+    // vite.config.ts builds 404.html as a second page; fallow finds only index.html by itself.
+    "entry": ["404.html"],
     "health": {
         // Hidden change coupling flags files that change together in the same commits without
         // importing each other. Here that is by design: each section module in src/sections/
