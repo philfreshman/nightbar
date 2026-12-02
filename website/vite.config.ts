@@ -25,12 +25,19 @@ function prerenderPage(): Plugin {
 
 type BundleOutput = Rolldown.OutputAsset | Rolldown.OutputChunk
 
-function isStylesheet(output: BundleOutput): output is Rolldown.OutputAsset {
-    return output.type === 'asset' && output.fileName.endsWith('.css')
+/** Whether the page loads the built file: each page has its own stylesheet and script. */
+function pageLoads(html: string, output: BundleOutput): boolean {
+    return html.includes(`"/${output.fileName}"`)
 }
 
-function isEntryChunk(output: BundleOutput): output is Rolldown.OutputChunk {
-    return output.type === 'chunk' && output.isEntry
+function isStylesheetOf(html: string) {
+    return (output: BundleOutput): output is Rolldown.OutputAsset =>
+        output.type === 'asset' && output.fileName.endsWith('.css') && pageLoads(html, output)
+}
+
+function isEntryChunkOf(html: string) {
+    return (output: BundleOutput): output is Rolldown.OutputChunk =>
+        output.type === 'chunk' && output.isEntry && pageLoads(html, output)
 }
 
 /** Removes the matching outputs from the bundle, so they are not also written as files. */
@@ -52,8 +59,8 @@ function urlPathPattern(fileName: string): string {
 }
 
 /**
- * Puts the built stylesheet straight into index.html, so the first paint does not wait for a
- * second request. The page is a single page, so nothing else would reuse the file from cache.
+ * Puts each page's built stylesheet straight into its HTML, so the first paint does not wait for
+ * a second request. Each page has its own stylesheet, so nothing else would reuse it from cache.
  */
 function inlineStylesheet(): Plugin {
     return {
@@ -62,7 +69,7 @@ function inlineStylesheet(): Plugin {
         transformIndexHtml: {
             order: 'post',
             handler: (html, { bundle }) => {
-                for (const stylesheet of takeFromBundle(bundle, isStylesheet)) {
+                for (const stylesheet of takeFromBundle(bundle, isStylesheetOf(html))) {
                     const href = urlPathPattern(stylesheet.fileName)
                     const link = new RegExp(`<link rel="stylesheet"[^>]*href="${href}"[^>]*>`)
                     const css = String(stylesheet.source)
@@ -84,12 +91,19 @@ function inlineEntryChunk(html: string, chunk: Rolldown.OutputChunk): string {
     return html.replace(tag, () => `<script type="module">${chunk.code}</script>`)
 }
 
-function contentSecurityPolicy(scripts: Rolldown.OutputChunk[]): string {
+/** Allows the page's own scripts by their hashes, or no script at all on a page without any. */
+function scriptSource(scripts: Rolldown.OutputChunk[]): string {
+    if (scripts.length === 0) return "script-src 'none'"
+
     const scriptHashes = scripts.map((script) =>
         createHash('sha256').update(script.code).digest('base64'),
     )
+    return `script-src ${scriptHashes.map((hash) => `'sha256-${hash}'`).join(' ')} 'strict-dynamic' https: 'unsafe-inline'`
+}
+
+function contentSecurityPolicy(scripts: Rolldown.OutputChunk[]): string {
     return [
-        `script-src ${scriptHashes.map((hash) => `'sha256-${hash}'`).join(' ')} 'strict-dynamic' https: 'unsafe-inline'`,
+        scriptSource(scripts),
         "object-src 'none'",
         "base-uri 'none'",
         "require-trusted-types-for 'script'",
@@ -97,10 +111,11 @@ function contentSecurityPolicy(scripts: Rolldown.OutputChunk[]): string {
 }
 
 /**
- * Puts the page script straight into index.html and allows it, and only it, by its hash in a
- * Content Security Policy. A static page has no server to stamp a fresh nonce on each response,
- * so a hash is what lets the policy block any injected script. The policy sits in a <meta> tag
- * because the hash changes with every build; vercel.json sends the directives that do not.
+ * Puts the page script straight into its HTML and allows it, and only it, by its hash in a
+ * Content Security Policy; a page without a script allows none. A static page has no server
+ * to stamp a fresh nonce on each response, so a hash is what lets the policy block any
+ * injected script. The policy sits in a <meta> tag because the hash changes with every build;
+ * vercel.json sends the directives that do not.
  *
  * 'strict-dynamic' trusts only the hashed script. Browsers that know it ignore 'unsafe-inline'
  * and https:, which are there only so browsers too old for hashes still run the page.
@@ -112,7 +127,7 @@ function inlineScriptWithContentSecurityPolicy(): Plugin {
         transformIndexHtml: {
             order: 'post',
             handler: (html, { bundle }) => {
-                const scripts = takeFromBundle(bundle, isEntryChunk)
+                const scripts = takeFromBundle(bundle, isEntryChunkOf(html))
                 for (const script of scripts) {
                     html = inlineEntryChunk(html, script)
                 }
