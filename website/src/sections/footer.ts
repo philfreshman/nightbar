@@ -1,28 +1,29 @@
 import { icon } from '../icons.ts'
-import { links } from '../site.ts'
+import { links, type LandingPagePath } from '../site.ts'
 
 interface LinkGroup {
     title: string
     links: { label: string; href: string }[]
 }
 
-const groups: LinkGroup[] = [
-    {
-        title: 'Project',
+const projectGroup: LinkGroup = {
+    title: 'Project',
+    links: [
+        { label: 'GitHub', href: links.repository },
+        { label: 'Releases', href: links.releases },
+        { label: 'Install script', href: links.installScriptSource },
+    ],
+}
+
+function landingPageGroup(landingPage: LandingPagePath): LinkGroup {
+    return {
+        title: landingPage === '' ? 'On this page' : 'Nightbar',
         links: [
-            { label: 'GitHub', href: links.repository },
-            { label: 'Releases', href: links.releases },
-            { label: 'Install script', href: links.installScriptSource },
+            { label: 'How it works', href: `${landingPage}#how` },
+            { label: 'Install', href: `${landingPage}#install` },
         ],
-    },
-    {
-        title: 'On this page',
-        links: [
-            { label: 'How it works', href: '#how' },
-            { label: 'Install', href: '#install' },
-        ],
-    },
-]
+    }
+}
 
 function renderGroup({ title, links: groupLinks }: LinkGroup): string {
     return /* HTML */ `
@@ -33,7 +34,7 @@ function renderGroup({ title, links: groupLinks }: LinkGroup): string {
     `
 }
 
-export function renderFooter(): string {
+export function renderFooter(landingPage: LandingPagePath): string {
     return /* HTML */ `
         <footer class="footer rail">
             <div class="footer-top">
@@ -41,7 +42,7 @@ export function renderFooter(): string {
                     ${icon('mark', { className: 'brand-mark' })}
                     <p>A black menu bar for macOS.<br />Free and open source.</p>
                 </div>
-                ${groups.map(renderGroup).join('')}
+                ${[projectGroup, landingPageGroup(landingPage)].map(renderGroup).join('')}
             </div>
             <p class="footer-base label">Nightbar · for macOS 14 and later</p>
         </footer>

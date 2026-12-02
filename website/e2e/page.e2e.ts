@@ -1,14 +1,18 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
 import { ids, installCommand, links } from '../src/site.ts'
 
-/** Script errors and console errors, which include Content Security Policy violations. */
-function collectErrors(page: Page): string[] {
+/**
+ * Script errors and console errors, which include Content Security Policy violations. The
+ * browser also logs a page served with a 404 status as an error; pass its path when that is
+ * expected, so only other failures count.
+ */
+function collectErrors(page: Page, expectedMissingPath?: string): string[] {
     const errors: string[] = []
     page.on('pageerror', (error) => errors.push(error.message))
     page.on('console', (message) => {
-        if (message.type() === 'error') {
-            errors.push(message.text())
-        }
+        if (message.type() !== 'error') return
+        if (expectedMissingPath && message.location().url.endsWith(expectedMissingPath)) return
+        errors.push(message.text())
     })
     return errors
 }
@@ -172,4 +176,48 @@ test('keeps the demo still and hides its toggle with reduced motion', async ({ p
     await expectAnalyticsLoaded(page)
 
     await expect(page.locator(`#${ids.demoToggle}`)).toBeHidden()
+})
+
+test.describe('the not found page', () => {
+    const unknownPath = '/no-such-page'
+    let errors: string[]
+
+    test.beforeEach(({ page }) => {
+        errors = collectErrors(page, unknownPath)
+    })
+
+    test.afterEach(() => {
+        expect(errors).toEqual([])
+    })
+
+    test('answers an unknown path with a 404 and a way back', async ({ page }) => {
+        const response = await page.goto(unknownPath)
+
+        expect(response?.status()).toBe(404)
+        await expect(page).toHaveTitle('Page not found · Nightbar')
+        await expect(page.getByRole('heading', { level: 1 })).toHaveText('This page is dark')
+
+        await page.getByRole('link', { name: 'Back to Nightbar' }).click()
+        await expect(page).toHaveURL(/\/$/)
+        await expect(page.getByRole('heading', { level: 1 })).toContainText('A black menu bar')
+    })
+
+    test('leads to a section of the landing page', async ({ page }) => {
+        await page.goto(unknownPath)
+
+        await expectLinkScrollsTo(
+            page,
+            page.getByRole('contentinfo').getByRole('link', { name: 'Install', exact: true }),
+            sections.install,
+        )
+    })
+
+    test('fits the screen without scrolling sideways', async ({ page }) => {
+        await page.goto(unknownPath)
+
+        const overflow = await page.evaluate(
+            () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+        )
+        expect(overflow).toBeLessThanOrEqual(0)
+    })
 })

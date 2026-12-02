@@ -8,6 +8,7 @@ const projectRoot = fileURLToPath(new URL('..', import.meta.url))
 
 interface BuildOutput {
     html: string
+    notFoundHtml: string
     fileNames: string[]
     /** The text of each emitted file, by file name. */
     sources: Map<string, string>
@@ -26,18 +27,23 @@ function outputFiles(result: BuildResult) {
     return []
 }
 
+function htmlPage(outputs: ReturnType<typeof outputFiles>, fileName: string): string {
+    const page = outputs.find((file) => file.fileName === fileName)
+
+    if (page?.type !== 'asset') {
+        throw new Error(`The build did not emit ${fileName}`)
+    }
+    return String(page.source)
+}
+
 /** Runs the real production build in memory, so nothing is written to dist/. */
 async function buildSite(): Promise<BuildOutput> {
     const result = await build({ root: projectRoot, logLevel: 'silent', build: { write: false } })
     const outputs = outputFiles(result)
-    const indexHtml = outputs.find((file) => file.fileName === 'index.html')
-
-    if (indexHtml?.type !== 'asset') {
-        throw new Error('The build did not emit index.html')
-    }
 
     return {
-        html: String(indexHtml.source),
+        html: htmlPage(outputs, 'index.html'),
+        notFoundHtml: htmlPage(outputs, '404.html'),
         fileNames: outputs.map((file) => file.fileName),
         sources: new Map(
             outputs.map((file) => [
@@ -55,6 +61,14 @@ function parseHtml(html: string): Document {
 
 function inlineStylesheet(document: Document): string {
     return [...document.querySelectorAll('head style')].map((style) => style.textContent).join('')
+}
+
+function contentSecurityPolicy(document: Document): string {
+    return (
+        document
+            .querySelector('meta[http-equiv="Content-Security-Policy"]')
+            ?.getAttribute('content') ?? ''
+    )
 }
 
 describe('production build', () => {
@@ -91,10 +105,7 @@ describe('production build', () => {
 
     it('inlines the script and allows only it, by its hash, in the Content Security Policy', () => {
         const scripts = [...document.querySelectorAll('script[type="module"]')]
-        const policy =
-            document
-                .querySelector('meta[http-equiv="Content-Security-Policy"]')
-                ?.getAttribute('content') ?? ''
+        const policy = contentSecurityPolicy(document)
 
         expect(scripts).toHaveLength(1)
         expect(scripts[0].hasAttribute('src')).toBe(false)
@@ -141,5 +152,41 @@ describe('production build', () => {
 
     it('ships install.sh next to the page', () => {
         expect(output.fileNames).toContain('install.sh')
+    })
+
+    describe('404.html', () => {
+        let notFoundPage: Document
+
+        beforeAll(() => {
+            notFoundPage = parseHtml(output.notFoundHtml)
+        })
+
+        it('prerenders the not found page and keeps it out of search results', () => {
+            expect(output.notFoundHtml).not.toContain('<!--page-->')
+            expect(notFoundPage.querySelector('body > main#top h1')?.textContent).toContain(
+                'This page is dark',
+            )
+            expect(notFoundPage.querySelector('meta[name="robots"]')?.getAttribute('content')).toBe(
+                'noindex',
+            )
+            expect(notFoundPage.querySelector('link[rel="canonical"]')).toBeNull()
+        })
+
+        it('inlines its own stylesheet, without the landing page sections', () => {
+            const css = inlineStylesheet(notFoundPage)
+
+            expect(notFoundPage.querySelector('link[rel="stylesheet"]')).toBeNull()
+            expect(css).toContain('.not-found')
+            expect(css).toContain('.topbar')
+            expect(css).not.toContain('.menu-mock')
+        })
+
+        it('runs no script, and its Content Security Policy allows none', () => {
+            const policy = contentSecurityPolicy(notFoundPage)
+
+            expect(notFoundPage.querySelector('script')).toBeNull()
+            expect(policy).toContain("script-src 'none'")
+            expect(policy).toContain("require-trusted-types-for 'script'")
+        })
     })
 })

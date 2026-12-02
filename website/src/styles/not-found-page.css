@@ -1,0 +1,10 @@
+/* The 404 page's stylesheet: only the parts it shows. Vite bundles the imports into one file. */
+@import '@fontsource-variable/space-grotesk';
+@import '@fontsource-variable/geist';
+@import '@fontsource-variable/geist-mono';
+@import './base.css';
+@import './frame.css';
+@import './topbar.css';
+@import './hero.css';
+@import './not-found.css';
+@import './footer.css';
