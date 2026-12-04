@@ -1,7 +1,7 @@
 /**
  * Serves the built site in dist/ the way Vercel does, for the end-to-end tests: with the headers
- * from vercel.json, so the Content Security Policy applies, and with a stand-in for the Web
- * Analytics script, which only Vercel serves.
+ * from vercel.json, so the Content Security Policy applies, with 404.html for unknown paths, and
+ * with a stand-in for the Web Analytics script, which only Vercel serves.
  */
 import { readFile } from 'node:fs/promises'
 import { createServer } from 'node:http'
@@ -36,6 +36,9 @@ const contentTypes: Record<string, string> = {
     '.json': 'application/json',
     '.sh': 'text/plain; charset=utf-8',
 }
+
+/** Vercel answers a path the site does not have with this page and a 404 status. */
+const notFoundPagePath = '/404.html'
 
 /** The stand-in analytics script marks the page, so a test can see that it ran. */
 const analyticsScript = {
@@ -76,12 +79,18 @@ async function fileFor(path: string): Promise<ServedFile | null> {
 createServer(async (request, response) => {
     const path = new URL(request.url ?? '/', 'http://localhost').pathname
     const file = await fileFor(path)
-    if (!file) {
+    if (file) {
+        response.writeHead(200, [['Content-Type', file.type], ...headersFor(path)])
+        response.end(file.body)
+        return
+    }
+    const notFoundPage = await fileFor(notFoundPagePath)
+    if (!notFoundPage) {
         response.writeHead(404).end('Not found')
         return
     }
-    response.writeHead(200, [['Content-Type', file.type], ...headersFor(path)])
-    response.end(file.body)
+    response.writeHead(404, [['Content-Type', notFoundPage.type], ...headersFor(path)])
+    response.end(notFoundPage.body)
 }).listen(port, () => {
     console.log(`Serving dist/ on http://localhost:${port}`)
 })

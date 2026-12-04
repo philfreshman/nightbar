@@ -1,0 +1,21 @@
+/* The 404 page: the hero's mark and headline, then the ways back. It fills the screen. */
+.not-found {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-block-size: calc(100dvh - var(--topbar-h));
+    padding: clamp(56px, 9vw, 112px) var(--pad);
+    text-align: center;
+}
+
+main > .not-found {
+    border-top: 0;
+}
+
+.not-found h1 {
+    /* Part rem, part vw, so the text still grows when the visitor zooms in. */
+    font-size: clamp(2.75rem, 1rem + 6vw, 5.5rem);
+    line-height: 0.95;
+    letter-spacing: -0.038em;
+}

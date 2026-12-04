@@ -1,10 +1,10 @@
 // @vitest-environment happy-dom
 import { beforeAll, describe, expect, it } from 'vite-plus/test'
-import { renderPage } from './page.ts'
+import { renderNotFoundPage, renderPage } from './page.ts'
 import { copyCommand, ids, installCommand } from './site.ts'
 
-function parsePage(): Document {
-    return new DOMParser().parseFromString(renderPage(), 'text/html')
+function parsePage(render: () => string = renderPage): Document {
+    return new DOMParser().parseFromString(render(), 'text/html')
 }
 
 describe('renderPage', () => {
@@ -101,5 +101,44 @@ describe('renderPage', () => {
         for (const icon of icons) {
             expect(icon.getAttribute('aria-hidden')).toBe('true')
         }
+    })
+})
+
+describe('renderNotFoundPage', () => {
+    let page: Document
+    let landingPage: Document
+
+    beforeAll(() => {
+        page = parsePage(renderNotFoundPage)
+        landingPage = parsePage()
+    })
+
+    it('renders one top bar, main landmark and footer around a single heading', () => {
+        expect(page.querySelectorAll('body > header.topbar')).toHaveLength(1)
+        expect(page.querySelectorAll('body > main#top > section.not-found')).toHaveLength(1)
+        expect(page.querySelectorAll('body > footer.footer')).toHaveLength(1)
+        expect(page.querySelectorAll('h1')).toHaveLength(1)
+        expect(page.querySelector('h1')?.textContent).toBe('This page is dark')
+    })
+
+    it('links back to the landing page', () => {
+        expect(page.querySelector('main a[href="/"]')?.textContent).toContain('Back to Nightbar')
+    })
+
+    // The page is served on any unknown path, so a bare #how would point at the 404 page itself.
+    it('points its section links at parts the landing page has', () => {
+        const sectionLinks = [...page.querySelectorAll('a[href^="/#"]')]
+
+        expect(sectionLinks.length).toBeGreaterThan(0)
+        for (const link of sectionLinks) {
+            const id = link.getAttribute('href')?.slice(2)
+            expect(landingPage.getElementById(id ?? ''), `/#${id}`).not.toBeNull()
+        }
+    })
+
+    it('has no link to a part of itself other than the skip link', () => {
+        const fragmentLinks = [...page.querySelectorAll('a[href^="#"]')]
+
+        expect(fragmentLinks.map((link) => link.className)).toEqual(['skip-link'])
     })
 })

@@ -145,7 +145,7 @@ GitHub Actions runs these checks on pull requests and on pushes to `development`
 
 ## Website
 
-The landing page at [nightbar.app](https://nightbar.app) lives in `website/`: a [Vite+](https://viteplus.dev) project using [Bun](https://bun.sh), TypeScript and plain CSS. The page is written as small TypeScript modules in `website/src/sections/` and rendered into `index.html` at build time, so it ships as static HTML. Vercel deploys it with `website` as the project's root directory.
+The landing page at [nightbar.app](https://nightbar.app) lives in `website/`: a [Vite+](https://viteplus.dev) project using [Bun](https://bun.sh), TypeScript and plain CSS. The page is written as small TypeScript modules in `website/src/sections/` and rendered into `index.html` at build time, so it ships as static HTML. `404.html`, rendered the same way, is the page Vercel serves for paths the site does not have. Vercel deploys it with `website` as the project's root directory.
 
 ```bash
 cd website
