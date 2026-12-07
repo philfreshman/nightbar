@@ -5,10 +5,12 @@
     "Only the schedule weekday differs between philfreshman repos: diffpack Monday, diffpack-proxy Tuesday, diffpack-engine Wednesday, scheunenhaus Thursday, kasia-swiezak-portfolio Friday, nightbar Saturday, fundo Sunday.",
     "Branches start with update/, the prefix the branch name check in .github/workflows/branch-name.yml allows for dependency updates.",
     "Versions must be public for 14 days before they are proposed. Security fixes skip both the weekday schedule and the delay (vulnerabilityAlerts defaults).",
+    "npm dependencies are pinned to exact versions, never ^ or ~ ranges (website/bunfig.toml makes bun add do the same).",
     "Pinned tool versions that no built-in manager sees get a `# renovate: datasource=… depName=…` comment above a `*_VERSION:` key (workflows) or `ENV/ARG *_VERSION=` (Dockerfiles)."
   ],
   "extends": [
     "config:recommended",
+    ":pinAllExceptPeerDependencies",
     "helpers:pinGitHubActionDigestsToSemver",
     "customManagers:githubActionsVersions",
     "customManagers:dockerfileVersions"

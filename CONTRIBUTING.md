@@ -161,6 +161,8 @@ bun run e2e     # builds, then checks the page in Chromium with its production h
 
 The end-to-end tests in `website/e2e/` serve the built site with the headers from `vercel.json`, so they catch a script that the Content Security Policy blocks. They run at desktop and phone size.
 
+Dependencies in `website/package.json` are pinned to exact versions, without `^` or `~`. `website/bunfig.toml` makes `bun add` save exact versions, and Renovate keeps them pinned when it updates them.
+
 ## Releases
 
 Releases are built by GitHub Actions (`.github/workflows/release.yml`). After `development` has been merged into `main`, tag the merge commit on `main` and push the tag:
