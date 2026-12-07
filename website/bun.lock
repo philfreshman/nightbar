@@ -5,15 +5,15 @@
     "": {
       "name": "nightbar-website",
       "dependencies": {
-        "@fontsource-variable/geist": "^5.3.0",
-        "@fontsource-variable/geist-mono": "^5.3.0",
-        "@fontsource-variable/space-grotesk": "^5.3.0",
+        "@fontsource-variable/geist": "5.3.0",
+        "@fontsource-variable/geist-mono": "5.3.0",
+        "@fontsource-variable/space-grotesk": "5.3.0",
       },
       "devDependencies": {
-        "@playwright/test": "^1.65.1",
-        "fallow": "^3.49.0",
-        "happy-dom": "^21.0.4",
-        "typescript": "~7.0.2",
+        "@playwright/test": "1.65.1",
+        "fallow": "3.49.0",
+        "happy-dom": "21.0.4",
+        "typescript": "7.0.2",
         "vite": "npm:@voidzero-dev/vite-plus-core@8.3.8001",
         "vite-plus": "1.8.0",
       },

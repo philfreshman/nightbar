@@ -1,0 +1,3 @@
+# Save exact versions on `bun add`, so package.json never gets ^ or ~ ranges.
+[install]
+exact = true
