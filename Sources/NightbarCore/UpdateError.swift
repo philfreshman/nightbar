@@ -18,6 +18,8 @@ enum UpdateError: Error, Equatable {
     case unpackFailed
     /// The unpacked download is not the expected Nightbar release.
     case unexpectedDownload
+    /// The unpacked download is not signed by the Apple developer team that signed the running app.
+    case untrustedSignature
 
     private static let installScript = "curl -fsSL https://nightbar.app/install.sh | bash"
 }
@@ -43,6 +45,8 @@ extension UpdateError: LocalizedError {
             "The download could not be unpacked."
         case .unexpectedDownload:
             "The download does not contain the expected Nightbar version."
+        case .untrustedSignature:
+            "The download is not signed by Nightbar's developer, so it was not installed."
         }
     }
 }
