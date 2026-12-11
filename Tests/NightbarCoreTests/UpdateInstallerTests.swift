@@ -17,7 +17,8 @@ struct UpdateInstallerTests {
         let installer = UpdateInstaller(
             appURL: folder.url.appendingPathComponent("debug/Nightbar"),
             bundleIdentifier: nil,
-            download: { _, _ in Issue.record("Should not download") }
+            download: { _, _ in Issue.record("Should not download") },
+            codeSignature: FakeCodeSignature.adHoc
         )
 
         await #expect(throws: UpdateError.notRunningAsApp) {
@@ -36,7 +37,8 @@ struct UpdateInstallerTests {
         let installer = UpdateInstaller(
             appURL: app,
             bundleIdentifier: Self.bundleIdentifier,
-            download: { _, _ in Issue.record("Should not download") }
+            download: { _, _ in Issue.record("Should not download") },
+            codeSignature: FakeCodeSignature.adHoc
         )
 
         let error = await #expect(throws: UpdateError.self) {
@@ -53,7 +55,7 @@ struct UpdateInstallerTests {
         let folder = try TemporaryFolder()
         let app = try makeInstalledApp(in: folder)
         let zip = try FakeApp.zip(in: folder.url, bundleIdentifier: Self.bundleIdentifier, version: "0.2.0")
-        let installer = UpdateInstaller(appURL: app, bundleIdentifier: Self.bundleIdentifier, download: copying(zip))
+        let installer = makeInstaller(replacing: app, download: copying(zip))
 
         try await installer.install(Self.release)
 
@@ -65,7 +67,7 @@ struct UpdateInstallerTests {
         let folder = try TemporaryFolder()
         let app = try makeInstalledApp(in: folder)
         let zip = try FakeApp.zip(in: folder.url, bundleIdentifier: identifier, version: version)
-        let installer = UpdateInstaller(appURL: app, bundleIdentifier: Self.bundleIdentifier, download: copying(zip))
+        let installer = makeInstaller(replacing: app, download: copying(zip))
 
         await #expect(throws: UpdateError.unexpectedDownload) {
             try await installer.install(Self.release)
@@ -76,7 +78,7 @@ struct UpdateInstallerTests {
     @Test func failsWhenTheDownloadIsNotAZip() async throws {
         let folder = try TemporaryFolder()
         let app = try makeInstalledApp(in: folder)
-        let installer = UpdateInstaller(appURL: app, bundleIdentifier: Self.bundleIdentifier) { _, destination in
+        let installer = makeInstaller(replacing: app) { _, destination in
             try Data("not a zip".utf8).write(to: destination)
         }
 
@@ -84,6 +86,15 @@ struct UpdateInstallerTests {
             try await installer.install(Self.release)
         }
         #expect(try FakeApp.version(of: app) == Self.installedVersion)
+    }
+
+    /// An installer for `app`, signed ad hoc unless `codeSignature` says otherwise, so unsigned fake apps install.
+    private func makeInstaller(
+        replacing app: URL, codeSignature: FakeCodeSignature = .adHoc, download: @escaping UpdateInstaller.Download
+    ) -> UpdateInstaller {
+        UpdateInstaller(
+            appURL: app, bundleIdentifier: Self.bundleIdentifier, download: download, codeSignature: codeSignature
+        )
     }
 
     /// The running app, at `installedVersion`, in an Applications folder of its own.
@@ -97,6 +108,25 @@ struct UpdateInstallerTests {
     /// A fake download that copies a local zip instead of fetching one.
     private func copying(_ zip: URL) -> UpdateInstaller.Download {
         { _, destination in try FileManager.default.copyItem(at: zip, to: destination) }
+    }
+}
+
+/// Stands in for the Security framework: the running app's team, and whether the download passes the check.
+private struct FakeCodeSignature: CodeSignatureChecking {
+    /// A local build: no team, so the download's signature is never checked.
+    static let adHoc = Self(teamIdentifier: nil, isDownloadSigned: false)
+
+    let teamIdentifier: String?
+    let isDownloadSigned: Bool
+
+    func teamIdentifierOfRunningApp() -> String? {
+        teamIdentifier
+    }
+
+    func isApp(at _: URL, signedByTeam teamIdentifier: String) -> Bool {
+        if self.teamIdentifier == nil { Issue.record("Should not check the signature of an ad hoc signed app") }
+        #expect(teamIdentifier == self.teamIdentifier)
+        return isDownloadSigned
     }
 }
 
