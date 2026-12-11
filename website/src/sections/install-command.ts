@@ -5,7 +5,7 @@ import { copyCommand, installCommand } from '../site.ts'
 export function renderInstallCommand(id: string): string {
     return /* HTML */ `
         <div class="command">
-            <p class="label">Terminal · macOS 14 or later</p>
+            <p class="label">Or in Terminal</p>
             <div class="command-line">
                 <code id="${id}">${installCommand}</code>
                 <button class="chip copy" type="button" command="${copyCommand}" commandfor="${id}">

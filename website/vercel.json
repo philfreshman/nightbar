@@ -10,7 +10,7 @@
         },
         {
             "source": "/download",
-            "destination": "https://github.com/philfreshman/nightbar/releases/latest/download/Nightbar.zip",
+            "destination": "https://github.com/philfreshman/nightbar/releases/latest/download/Nightbar.dmg",
             "permanent": false
         },
         {

@@ -173,7 +173,14 @@ git tag v1.0.0
 git push origin v1.0.0
 ```
 
-The workflow tests and builds the app, sets the version from the tag and publishes `Nightbar.zip` on a GitHub release. The website's download button and `https://nightbar.app/download` always point at the latest release. The app is signed ad hoc, not notarized.
+The workflow sets the version from the tag, tests and builds the app, signs it with the Developer ID certificate and has Apple notarize it (`scripts/notarize.sh`). It publishes two files on a GitHub release: `Nightbar.dmg`, which the website's download button and `https://nightbar.app/download` point at, and `Nightbar.zip`, which `install.sh` and the in-app updater download. The certificate and the App Store Connect API key are secrets in the repository's `release` environment, which only `v*` tags can use; `.github/workflows/release.yml` lists them.
+
+To try signing and notarizing on your Mac before you tag, you need the Developer ID certificate in your keychain and a notary profile saved with `xcrun notarytool store-credentials`:
+
+```bash
+SIGNING_IDENTITY="Developer ID Application" ./scripts/build-app.sh
+SIGNING_IDENTITY="Developer ID Application" NOTARY_PROFILE=nightbar-notary ./scripts/notarize.sh
+```
 
 ## Commit messages
 

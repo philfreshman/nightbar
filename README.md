@@ -39,18 +39,13 @@ On or off, launch at login, rounded corners under the bar, quit. That is the who
 
 ## Install
 
+[Download Nightbar.dmg](https://github.com/philfreshman/nightbar/releases/latest/download/Nightbar.dmg), open it and drag Nightbar to Applications. Nightbar is signed and notarized by Apple, so macOS opens it without a warning.
+
+Or install it from Terminal. This puts Nightbar in Applications and opens it:
+
 ```bash
 curl -fsSL https://nightbar.app/install.sh | bash
 ```
-
-Or [download Nightbar.zip](https://github.com/philfreshman/nightbar/releases/latest/download/Nightbar.zip), unzip it and move Nightbar.app to Applications. Nightbar is not notarized by Apple, so macOS blocks it the first time you open it. To allow it:
-
-1. Open Nightbar. macOS shows "“Nightbar” Not Opened". Click **Done** (not Move to Trash).
-2. Open **System Settings → Privacy & Security**.
-3. Scroll down to **Security**. Next to "“Nightbar” was blocked to protect your Mac", click **Open Anyway**.
-4. Confirm with your password or Touch ID if macOS asks.
-
-You only do this once; after that Nightbar opens normally. The install command above skips these steps.
 
 Needs macOS 14 or later.
 

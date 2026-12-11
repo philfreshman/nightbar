@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { beforeAll, describe, expect, it } from 'vite-plus/test'
 import { renderNotFoundPage, renderPage } from './page.ts'
-import { copyCommand, ids, installCommand } from './site.ts'
+import { copyCommand, ids, installCommand, links } from './site.ts'
 
 function parsePage(render: () => string = renderPage): Document {
     return new DOMParser().parseFromString(render(), 'text/html')
@@ -68,8 +68,18 @@ describe('renderPage', () => {
         }
     })
 
-    it('installs through the command, not a direct download', () => {
-        expect(page.querySelector('a[href$="Nightbar.zip"]')).toBeNull()
+    it('offers the disk image next to every install command', () => {
+        const downloads = [...page.querySelectorAll('a.button.primary')]
+
+        expect(downloads.map((link) => link.getAttribute('href'))).toEqual([
+            links.download,
+            links.download,
+        ])
+        for (const link of downloads) {
+            expect(link.parentElement?.querySelector('.command code')?.textContent).toBe(
+                installCommand,
+            )
+        }
     })
 
     it('starts the demo with Nightbar off and Launch at Login on', () => {

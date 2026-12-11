@@ -25,7 +25,7 @@ async function expectAnalyticsLoaded(page: Page): Promise<void> {
 /** The sections the page links to, by their URL fragment and heading. */
 const sections = {
     how: { hash: '#how', heading: 'Three layers. One of them is ours.' },
-    install: { hash: '#install', heading: 'One line in Terminal.' },
+    install: { hash: '#install', heading: 'Download, drag, done.' },
 } as const
 
 async function expectLinkScrollsTo(
@@ -66,7 +66,7 @@ test.describe('the landing page', () => {
             'Less glare up top.',
             'Three layers. One of them is ours.',
             'That is the whole menu.',
-            'One line in Terminal.',
+            'Download, drag, done.',
         ]) {
             await expect(page.getByRole('heading', { level: 2, name: heading })).toBeAttached()
         }
