@@ -6,6 +6,7 @@ import Testing
 struct UpdateInstallerTests {
     private static let bundleIdentifier = "app.nightbar.tests"
     private static let installedVersion = "0.1.0"
+    private static let teamIdentifier = "TEAM123456"
     private static let release = Release(
         version: AppVersion("0.2.0")!,
         pageURL: URL(string: "https://example.com/release")!,
@@ -86,6 +87,49 @@ struct UpdateInstallerTests {
             try await installer.install(Self.release)
         }
         #expect(try FakeApp.version(of: app) == Self.installedVersion)
+    }
+
+    @Test func keepsTheAppWhenTheDownloadIsSignedBySomeoneElse() async throws {
+        let folder = try TemporaryFolder()
+        let app = try makeInstalledApp(in: folder)
+        let zip = try FakeApp.zip(in: folder.url, bundleIdentifier: Self.bundleIdentifier, version: "0.2.0")
+        let signature = FakeCodeSignature(teamIdentifier: Self.teamIdentifier, isDownloadSigned: false)
+        let installer = makeInstaller(replacing: app, codeSignature: signature, download: copying(zip))
+
+        await #expect(throws: UpdateError.untrustedSignature) {
+            try await installer.install(Self.release)
+        }
+        #expect(try FakeApp.version(of: app) == Self.installedVersion)
+    }
+
+    @Test func installsTheDownloadSignedByTheSameTeam() async throws {
+        let folder = try TemporaryFolder()
+        let app = try makeInstalledApp(in: folder)
+        let zip = try FakeApp.zip(in: folder.url, bundleIdentifier: Self.bundleIdentifier, version: "0.2.0")
+        let signature = FakeCodeSignature(teamIdentifier: Self.teamIdentifier, isDownloadSigned: true)
+        let installer = makeInstaller(replacing: app, codeSignature: signature, download: copying(zip))
+
+        try await installer.install(Self.release)
+
+        #expect(try FakeApp.version(of: app) == "0.2.0")
+    }
+
+    @Test func skipsTheSignatureCheckWhenTheRunningAppHasNoTeam() async throws {
+        let folder = try TemporaryFolder()
+        let app = try makeInstalledApp(in: folder)
+        let zip = try FakeApp.zip(in: folder.url, bundleIdentifier: Self.bundleIdentifier, version: "0.2.0")
+        let installer = makeInstaller(replacing: app, codeSignature: .adHoc, download: copying(zip))
+
+        try await installer.install(Self.release)
+
+        #expect(try FakeApp.version(of: app) == "0.2.0")
+    }
+
+    @Test func theRealCheckerRefusesAnUnsignedApp() throws {
+        let folder = try TemporaryFolder()
+        let app = try makeInstalledApp(in: folder)
+
+        #expect(!CodeSignatureChecker().isApp(at: app, signedByTeam: Self.teamIdentifier))
     }
 
     /// An installer for `app`, signed ad hoc unless `codeSignature` says otherwise, so unsigned fake apps install.
