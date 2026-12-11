@@ -1,8 +1,14 @@
 name: Release
 
-# Push a version tag on main (for example v1.0.0) to build Nightbar.app and
-# publish it as Nightbar.zip on a GitHub release. The website's download button
-# always points at the latest release's Nightbar.zip.
+# Push a version tag on main (for example v1.0.0) to build Nightbar.app, sign it with the Developer ID
+# certificate, have Apple notarize it, and publish it on a GitHub release as Nightbar.dmg (the
+# website's download button) and Nightbar.zip (install.sh and the in-app updater).
+#
+# The signing secrets live in the "release" environment, which only v* tags may use:
+#   DEVELOPER_ID_CERTIFICATE            the Developer ID Application certificate as a base64 .p12
+#   DEVELOPER_ID_CERTIFICATE_PASSWORD   the .p12's password
+#   NOTARY_KEY                          the App Store Connect API key (.p8 file contents)
+#   NOTARY_KEY_ID, NOTARY_ISSUER_ID     that key's ID and its issuer ID
 on:
   push:
     tags:
@@ -16,6 +22,7 @@ jobs:
     name: Build and publish
     # Xcode 26 is needed to compile the Icon Composer app icon.
     runs-on: macos-26
+    environment: release
     steps:
       - uses: actions/checkout@v7
 
@@ -28,17 +35,55 @@ jobs:
       - name: Test
         run: swift test
 
+      # A throwaway keychain holds the certificate, so codesign can use it without a password prompt.
+      - name: Import the signing certificate
+        env:
+          CERTIFICATE: ${{ secrets.DEVELOPER_ID_CERTIFICATE }}
+          CERTIFICATE_PASSWORD: ${{ secrets.DEVELOPER_ID_CERTIFICATE_PASSWORD }}
+        run: |
+          keychain="$RUNNER_TEMP/signing.keychain-db"
+          keychain_password="$(openssl rand -base64 32)"
+          security create-keychain -p "$keychain_password" "$keychain"
+          security set-keychain-settings -lut 3600 "$keychain"
+          security unlock-keychain -p "$keychain_password" "$keychain"
+
+          certificate="$RUNNER_TEMP/certificate.p12"
+          printf '%s' "$CERTIFICATE" | base64 --decode > "$certificate"
+          security import "$certificate" -k "$keychain" -P "$CERTIFICATE_PASSWORD" -T /usr/bin/codesign
+          rm "$certificate"
+          security set-key-partition-list -S apple-tool:,apple: -s -k "$keychain_password" "$keychain" > /dev/null
+          security list-keychains -d user -s "$keychain" login.keychain
+
+          # Sign by the certificate's fingerprint, so the name on it doesn't matter here.
+          identity="$(security find-identity -v -p codesigning "$keychain" | awk '/Developer ID Application/ { print $2; exit }')"
+          [ -n "$identity" ] || { echo "No Developer ID Application certificate in DEVELOPER_ID_CERTIFICATE." >&2; exit 1; }
+          echo "KEYCHAIN=$keychain" >> "$GITHUB_ENV"
+          echo "SIGNING_IDENTITY=$identity" >> "$GITHUB_ENV"
+
       - name: Build Nightbar.app
         run: ./scripts/build-app.sh
 
-      - name: Zip the app
-        run: ditto -c -k --sequesterRsrc --keepParent build/Nightbar.app Nightbar.zip
+      - name: Notarize and package
+        env:
+          NOTARY_KEY: ${{ secrets.NOTARY_KEY }}
+          NOTARY_KEY_ID: ${{ secrets.NOTARY_KEY_ID }}
+          NOTARY_ISSUER_ID: ${{ secrets.NOTARY_ISSUER_ID }}
+        run: |
+          export NOTARY_KEY_PATH="$RUNNER_TEMP/notary-key.p8"
+          printf '%s' "$NOTARY_KEY" > "$NOTARY_KEY_PATH"
+          ./scripts/notarize.sh
 
       - name: Publish the release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "$GITHUB_REF_NAME" Nightbar.zip \
+          gh release create "$GITHUB_REF_NAME" build/Nightbar.dmg build/Nightbar.zip \
             --title "Nightbar ${GITHUB_REF_NAME#v}" \
             --generate-notes \
             --verify-tag
+
+      - name: Remove the signing keychain and notary key
+        if: always()
+        run: |
+          [ -z "${KEYCHAIN:-}" ] || security delete-keychain "$KEYCHAIN" || true
+          rm -f "$RUNNER_TEMP/notary-key.p8"
