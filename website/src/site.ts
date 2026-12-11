@@ -4,6 +4,8 @@ const repository = `https://github.com/${repositoryPath}`
 export const links = {
     repository,
     releases: `${repository}/releases`,
+    /** The latest release's disk image, signed and notarized, so macOS opens it without a warning. */
+    download: `${repository}/releases/latest/download/Nightbar.dmg`,
     installScriptSource: `${repository}/blob/main/install.sh`,
 } as const
 

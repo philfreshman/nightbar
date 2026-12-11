@@ -1,7 +1,7 @@
 import { icon } from '../icons.ts'
 import { ids, links } from '../site.ts'
 import { renderDesktop } from './desktop.ts'
-import { renderInstallCommand } from './install-command.ts'
+import { renderGetNightbar } from './get-nightbar.ts'
 
 /**
  * Pauses and plays the looping demo, so it can be stopped (WCAG 2.2.2 Pause, Stop, Hide).
@@ -30,7 +30,7 @@ export function renderHero(): string {
                     White icons on solid black, on any wallpaper. The notch disappears, your
                     wallpaper stays untouched.
                 </p>
-                ${renderInstallCommand(ids.installCommand)}
+                ${renderGetNightbar(ids.installCommand)}
                 <div class="actions">
                     <a class="button ghost" href="#how"
                         >How it works ${icon('arrow', { size: 18 })}</a
