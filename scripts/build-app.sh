@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # Builds build/Nightbar.app from the Swift package.
+# Set SIGNING_IDENTITY to sign it with a Developer ID, as releases do (see scripts/notarize.sh).
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
@@ -23,7 +24,13 @@ xcrun actool Resources/AppIcon.icon \
     --output-partial-info-plist build/AppIcon-partial.plist \
     > /dev/null
 
-# Ad-hoc signature: enough to run locally and to use "Launch at Login".
-codesign --force --sign - "$app"
+# Releases set SIGNING_IDENTITY to a Developer ID certificate. Apple notarizes only apps signed with
+# the hardened runtime and a secure timestamp. Without it, an ad hoc signature is enough to run
+# locally and to use "Launch at Login".
+if [ -n "${SIGNING_IDENTITY:-}" ]; then
+    codesign --force --sign "$SIGNING_IDENTITY" --options runtime --timestamp "$app"
+else
+    codesign --force --sign - "$app"
+fi
 
 echo "Built $app"
