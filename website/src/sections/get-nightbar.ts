@@ -9,7 +9,7 @@ export function renderGetNightbar(commandId: string): string {
             <a class="button primary" href="${links.download}">
                 ${icon('download', { size: 18 })} Download for Mac
             </a>
-            <p class="get-note">macOS 14 or later · Signed and notarized by Apple</p>
+            <p class="get-note">macOS 14 or later</p>
             ${renderInstallCommand(commandId)}
         </div>
     `
