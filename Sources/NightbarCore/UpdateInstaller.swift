@@ -1,6 +1,8 @@
 import AppKit
 
 /// Installs a release by downloading its zip, checking the app inside and swapping it in for the running app's bundle.
+/// A download must be signed by the same Apple developer team as the running app, unless the running app is signed
+/// ad hoc, as local builds are.
 struct UpdateInstaller {
     /// Saves the file at the first URL to the second URL.
     typealias Download = @Sendable (URL, URL) async throws -> Void
@@ -8,16 +10,20 @@ struct UpdateInstaller {
     private let appURL: URL
     private let bundleIdentifier: String?
     private let download: Download
+    private let codeSignature: any CodeSignatureChecking
 
-    /// `download` fetches the zip; tests pass a fake one instead of the network.
+    /// `download` fetches the zip and `codeSignature` checks who signed it; tests pass fakes that need neither the
+    /// network nor signed apps.
     init(
         appURL: URL = Bundle.main.bundleURL,
         bundleIdentifier: String? = Bundle.main.bundleIdentifier,
-        download: @escaping Download = Self.downloadFromNetwork
+        download: @escaping Download = Self.downloadFromNetwork,
+        codeSignature: any CodeSignatureChecking = CodeSignatureChecker()
     ) {
         self.appURL = appURL
         self.bundleIdentifier = bundleIdentifier
         self.download = download
+        self.codeSignature = codeSignature
     }
 
     /// Returns the bundle identifier the download must have, or throws when this app cannot be replaced.
@@ -56,6 +62,12 @@ struct UpdateInstaller {
             let versionText = info["CFBundleShortVersionString"] as? String,
             AppVersion(versionText) == version
         else { throw UpdateError.unexpectedDownload }
+    }
+
+    /// Makes sure the unpacked app is signed by the running app's team. An app signed ad hoc has no team to compare.
+    private func verifySignature(of app: URL) throws {
+        guard let teamIdentifier = codeSignature.teamIdentifierOfRunningApp() else { return }
+        guard codeSignature.isApp(at: app, signedByTeam: teamIdentifier) else { throw UpdateError.untrustedSignature }
     }
 
     /// Runs a command without blocking the calling thread, and throws when it exits with a non-zero status.
@@ -100,6 +112,7 @@ extension UpdateInstaller: UpdateInstalling {
         try await download(release.downloadURL, zip)
         let newApp = try await unpack(zip, into: workFolder)
         try Self.verify(newApp, bundleIdentifier: bundleIdentifier, version: release.version)
+        try verifySignature(of: newApp)
         try? await Self.run("/usr/bin/xattr", ["-dr", "com.apple.quarantine", newApp.path])
         _ = try FileManager.default.replaceItemAt(appURL, withItemAt: newApp)
     }

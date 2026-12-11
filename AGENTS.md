@@ -10,7 +10,8 @@ Swift Package (tools 6.0, Swift 6 language mode, so the compiler checks data-rac
 - `Sources/NightbarCore/` — app logic: overlay window, status menu, screen geometry, launch at login.
 - `Tests/NightbarCoreTests/` — tests (swift-testing).
 - `Resources/` — `Info.plist` and the `AppIcon.icon` Icon Composer source.
-- `scripts/build-app.sh` — builds `build/Nightbar.app` and compiles the icon.
+- `scripts/build-app.sh` — builds `build/Nightbar.app` and compiles the icon; signs it with a Developer ID when `SIGNING_IDENTITY` is set.
+- `scripts/notarize.sh` — has Apple notarize the signed app and packages it as `build/Nightbar.zip` and `build/Nightbar.dmg` for a release.
 - `scripts/find-dead-code.sh` — finds unused code with `swiftlint analyze`.
 - `website/` — the nightbar.app landing page: Vite+ with Bun, TypeScript and plain CSS. Sections are TypeScript modules in `website/src/sections/`, rendered into `index.html` (and the page for unknown paths into `404.html`) at build time; one CSS file per section in `website/src/styles/`. Run `bun run check`, `bun run fallow` (dead code, duplication and complexity), `bun run test`, `bun run build` and `bun run e2e` (Playwright end-to-end tests in `website/e2e/`, against the built site with the `vercel.json` headers) there (formatting: 4-space indents, single quotes, no semicolons, via `vp fmt`).
 - `renovate.json`, `.github/workflows/renovate.yml` — self-hosted Renovate: one weekly dependency PR into `development` on an `update/` branch, which Renovate merges itself once every check is green. It runs only when the `RENOVATE_TOKEN` secret is set.

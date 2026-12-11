@@ -62,8 +62,8 @@ main() {
     fi
     ditto "$tmp/unzipped/$APP_NAME.app" "$target"
 
-    # curl sets no quarantine flag, so macOS opens the app without a Gatekeeper prompt.
-    # Clear it anyway in case an older copy carried one.
+    # The app is notarized, and curl sets no quarantine flag anyway. Clear any flag an older
+    # copy carried, so macOS opens it without asking.
     xattr -dr com.apple.quarantine "$target" 2>/dev/null || true
 
     local version

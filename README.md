@@ -39,11 +39,13 @@ On or off, launch at login, rounded corners under the bar, quit. That is the who
 
 ## Install
 
+[Download Nightbar.dmg](https://github.com/philfreshman/nightbar/releases/latest/download/Nightbar.dmg), open it and drag Nightbar to Applications. Nightbar is signed and notarized by Apple, so macOS opens it without a warning.
+
+Or install it from Terminal. This puts Nightbar in Applications and opens it:
+
 ```bash
 curl -fsSL https://nightbar.app/install.sh | bash
 ```
-
-Or [download Nightbar.zip](https://github.com/philfreshman/nightbar/releases/latest/download/Nightbar.zip) and move it to Applications. Nightbar is not notarized, so macOS asks for confirmation the first time you open it.
 
 Needs macOS 14 or later.
 

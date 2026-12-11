@@ -161,6 +161,8 @@ bun run e2e     # builds, then checks the page in Chromium with its production h
 
 The end-to-end tests in `website/e2e/` serve the built site with the headers from `vercel.json`, so they catch a script that the Content Security Policy blocks. They run at desktop and phone size.
 
+Dependencies in `website/package.json` are pinned to exact versions, without `^` or `~`. `website/bunfig.toml` makes `bun add` save exact versions, and Renovate keeps them pinned when it updates them.
+
 ## Releases
 
 Releases are built by GitHub Actions (`.github/workflows/release.yml`). After `development` has been merged into `main`, tag the merge commit on `main` and push the tag:
@@ -171,7 +173,16 @@ git tag v1.0.0
 git push origin v1.0.0
 ```
 
-The workflow tests and builds the app, sets the version from the tag and publishes `Nightbar.zip` on a GitHub release. The website's download button and `https://nightbar.app/download` always point at the latest release. The app is signed ad hoc, not notarized.
+The workflow sets the version from the tag, tests and builds the app, signs it with the Developer ID certificate and has Apple notarize it (`scripts/notarize.sh`). It publishes two files on a GitHub release: `Nightbar.dmg`, which the website's download button and `https://nightbar.app/download` point at, and `Nightbar.zip`, which `install.sh` and the in-app updater download. The certificate and the App Store Connect API key are secrets in the repository's `release` environment, which only `v*` tags can use; `.github/workflows/release.yml` lists them.
+
+The in-app updater installs a downloaded `Nightbar.zip` only when the app inside is signed by the same Apple developer team as the running app (`CodeSignatureChecker`), so a replaced release asset cannot take over an installed copy. A copy signed ad hoc, such as a local build, has no team to compare and skips that check.
+
+To try signing and notarizing on your Mac before you tag, you need the Developer ID certificate in your keychain and a notary profile saved with `xcrun notarytool store-credentials`:
+
+```bash
+SIGNING_IDENTITY="Developer ID Application" ./scripts/build-app.sh
+SIGNING_IDENTITY="Developer ID Application" NOTARY_PROFILE=nightbar-notary ./scripts/notarize.sh
+```
 
 ## Commit messages
 
