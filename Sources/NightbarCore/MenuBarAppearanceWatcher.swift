@@ -1,7 +1,7 @@
 import AppKit
 
-/// An empty view inside Nightbar's menu bar icon. It reports when macOS switches the menu bar
-/// between light and dark, which macOS decides from the wallpaper.
+/// An empty view inside Nightbar's menu bar icon. It reports the wallpaper-based menu bar
+/// appearance. With Reduce Transparency, the solid menu bar follows the system appearance instead.
 ///
 /// It keeps working while the icon is hidden.
 final class MenuBarAppearanceWatcher: NSView {

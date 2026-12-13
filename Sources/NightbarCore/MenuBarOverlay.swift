@@ -12,13 +12,18 @@ final class MenuBarOverlay: NSObject {
     private static let cornerRadiusKey = "cornerRadius"
 
     private let defaults: UserDefaults
+    private let systemIsDark: @MainActor () -> Bool
     private var screenOverlays: [ScreenOverlay] = []
     private var screenLayouts: [ScreenLayout] = []
+    private var systemAppearanceObservation: NSKeyValueObservation?
 
-    /// Whether macOS currently draws the menu bar dark, with white text.
-    var isMenuBarDark = true {
+    /// The menu bar appearance reported by the status item, which can follow the wallpaper.
+    var isMenuBarTintDark = true {
         didSet { applyShading() }
     }
+
+    /// The solid menu bar follows the system appearance, even when the status item disagrees.
+    var isMenuBarDark: Bool { isTransparencyReduced ? systemIsDark() : isMenuBarTintDark }
 
     /// Whether Reduce Transparency is on, so macOS paints the menu bar in a solid colour.
     var isTransparencyReduced = NSWorkspace.shared.accessibilityDisplayShouldReduceTransparency {
@@ -43,13 +48,23 @@ final class MenuBarOverlay: NSObject {
         }
     }
 
-    private var shading: MenuBarShading {
+    var shading: MenuBarShading {
         .forMenuBar(isDark: isMenuBarDark, isTransparencyReduced: isTransparencyReduced)
     }
 
-    init(defaults: UserDefaults = .standard) {
+    init(
+        defaults: UserDefaults = .standard,
+        systemIsDark: @escaping @MainActor () -> Bool = {
+            NSApplication.shared.effectiveAppearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
+        }
+    ) {
         self.defaults = defaults
+        self.systemIsDark = systemIsDark
         super.init()
+    }
+
+    deinit {
+        DistributedNotificationCenter.default().removeObserver(self)
     }
 
     /// The saved colours for the given menu bar appearance, or the standard colours.
@@ -72,6 +87,7 @@ final class MenuBarOverlay: NSObject {
 
     /// Covers the screens' Spaces and starts following changes to screens and Spaces.
     func start() {
+        watchSystemAppearance()
         NotificationCenter.default.addObserver(
             self, selector: #selector(screensDidChange),
             name: NSApplication.didChangeScreenParametersNotification, object: nil
@@ -160,10 +176,32 @@ final class MenuBarOverlay: NSObject {
         screenOverlays.removeAll { overlay in duplicates.contains { $0 === overlay } }
     }
 
-    // MARK: - Notifications
+}
+
+// MARK: - Notifications
+
+extension MenuBarOverlay {
+    private func watchSystemAppearance() {
+        guard systemAppearanceObservation == nil else { return }
+        // These are wake-up signals only. The system appearance is read when choosing the shading.
+        systemAppearanceObservation = NSApplication.shared.observe(\.effectiveAppearance) { [weak self] _, _ in
+            Task { @MainActor in
+                self?.applyShading()
+            }
+        }
+        DistributedNotificationCenter.default().addObserver(
+            self, selector: #selector(systemAppearanceDidChange),
+            name: Notification.Name("AppleInterfaceThemeChangedNotification"), object: nil
+        )
+    }
+
+    @objc private func systemAppearanceDidChange(_: Notification) {
+        applyShading()
+    }
 
     /// The user switched, added or removed a Space.
     @objc private func spacesDidChange(_: Notification) {
+        applyShading()
         coverSpaces()
     }
 

@@ -3,7 +3,8 @@ import AppKit
 /// The app's own icon in the menu bar, with its menu.
 ///
 /// The icon can be hidden from its menu. Opening Nightbar again while it runs shows it again.
-/// The icon also tells the overlay whether macOS draws the menu bar light or dark.
+/// The icon reports the menu bar appearance to the overlay when Reduce Transparency is off.
+/// With Reduce Transparency on, the overlay uses the system appearance instead.
 @MainActor
 final class StatusMenuController: NSObject {
     private static let iconHiddenKey = "iconHidden"
@@ -43,9 +44,9 @@ final class StatusMenuController: NSObject {
     }
 
     private func watchMenuBarAppearance() {
-        let watcher = MenuBarAppearanceWatcher { [weak overlay] isDark in overlay?.isMenuBarDark = isDark }
+        let watcher = MenuBarAppearanceWatcher { [weak overlay] isDark in overlay?.isMenuBarTintDark = isDark }
         statusItem.button?.addSubview(watcher)
-        overlay.isMenuBarDark = watcher.isDark
+        overlay.isMenuBarTintDark = watcher.isDark
     }
 
     // MARK: - Building the menu
