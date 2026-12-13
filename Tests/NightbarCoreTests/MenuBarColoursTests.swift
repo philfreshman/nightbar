@@ -30,6 +30,37 @@ struct MenuBarColoursTests {
         #expect(MenuBarColours(background: background, text: nil).effectiveText == expected)
     }
 
+    @Test(arguments: [
+        RGBColour.black, .white,
+        RGBColour(red: 0.46, green: 0.46, blue: 0.46),
+        RGBColour(red: 0.5, green: 0.5, blue: 0.5),
+        RGBColour(red: 1, green: 0, blue: 0),
+        RGBColour(red: 0, green: 1, blue: 0),
+        RGBColour(red: 0, green: 0, blue: 1),
+        RGBColour(red: 1, green: 1, blue: 0),
+        RGBColour(red: 0, green: 1, blue: 1),
+        RGBColour(red: 1, green: 0, blue: 1),
+        RGBColour(red: 0.2, green: 0.4, blue: 0.8),
+        RGBColour(red: 0.95, green: 0.85, blue: 0.4),
+    ])
+    func automaticTextMeetsWCAGContrast(background: RGBColour) {
+        let text = MenuBarColours(background: background, text: nil).effectiveText
+        let backgroundLuminance = wcagLuminance(background)
+        let textLuminance = wcagLuminance(text)
+        let contrast =
+            (max(textLuminance, backgroundLuminance) + 0.05) / (min(textLuminance, backgroundLuminance) + 0.05)
+
+        // The black and white contrast ratios multiply to 21, so the better one is at least √21,
+        // above the WCAG minimum of 4.5:1.
+        #expect(contrast >= 21.0.squareRoot())
+    }
+
+    private func wcagLuminance(_ colour: RGBColour) -> Double {
+        let encoded = [Double(colour.red), Double(colour.green), Double(colour.blue)]
+        let linear = encoded.map { $0 <= 0.04045 ? $0 / 12.92 : pow(($0 + 0.055) / 1.055, 2.4) }
+        return 0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2]
+    }
+
     @Test func explicitTextOverridesAutomaticContrast() {
         let text = RGBColour(red: 0.1, green: 0.2, blue: 0.3)
 

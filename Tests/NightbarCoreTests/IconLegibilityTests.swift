@@ -4,16 +4,52 @@ import Testing
 @testable import NightbarCore
 
 /// Draws hard menu bar icons the way macOS draws them over Nightbar's strip, remaps them like the
-/// contrast layer does, and checks they look as if macOS had drawn them white on black: solid
-/// parts white, faint parts just as faint, background black.
+/// contrast layer does, and checks they look as if macOS had drawn them in the chosen colours.
 ///
 /// Run `swift test --attachments-path <folder>` to save each case as a picture: what macOS
-/// draws, what Nightbar shows, and the icons drawn white on black.
+/// draws, what Nightbar shows, and the icons drawn directly in the target colours.
 @MainActor
 struct IconLegibilityTests {
-    /// How far a remapped pixel may be from the icons drawn white on black. Values near the
-    /// background turn black (see `ColorRemap.backgroundTolerance`), which costs a little.
-    private static let maxDifference: Float = 0.06
+    /// Allowed error as a share of the distance from background to text when a channel clamps
+    /// near the background (see `ColorRemap.backgroundTolerance`).
+    private nonisolated static let clampingLimit: Float = 0.06
+
+    /// Without clamping, the per-pixel gradient still differs from the row-centre grey used by
+    /// each matrix. Blue and gold measured at most 0.005682 across all four shadings; 0.008
+    /// leaves a small margin.
+    private nonisolated static let unclampedLimit: Float = 0.008
+
+    private nonisolated static let shadings: [(String, MenuBarShading)] = [
+        ("dark", .darkMenuBar), ("light", .lightMenuBar),
+        ("reduced-transparency-dark", .reducedTransparencyDarkMenuBar),
+        ("reduced-transparency-light", .reducedTransparencyLightMenuBar),
+    ]
+
+    private struct Palette: Sendable {
+        let name: String
+        let colours: MenuBarColours
+        let limit: Float
+    }
+
+    private nonisolated static let palettes: [Palette] = [
+        Palette(name: "standard", colours: .standard, limit: clampingLimit),
+        Palette(
+            name: "blue-auto",
+            colours: MenuBarColours(background: RGBColour(red: 0.2, green: 0.4, blue: 0.8), text: nil),
+            limit: unclampedLimit
+        ),
+        Palette(
+            name: "gold-auto",
+            colours: MenuBarColours(background: RGBColour(red: 0.95, green: 0.85, blue: 0.4), text: nil),
+            limit: unclampedLimit
+        ),
+        Palette(
+            name: "custom-text",
+            colours: MenuBarColours(
+                background: RGBColour(red: 0, green: 0.4, blue: 1), text: RGBColour(red: 1, green: 0.8, blue: 0.1)),
+            limit: clampingLimit
+        ),
+    ]
 
     /// Guards the other tests: an icon that draws nothing would pass them. Wi-Fi without bars
     /// draws only faint parts, at about 0.3.
@@ -25,26 +61,30 @@ struct IconLegibilityTests {
         }
     }
 
-    @Test(arguments: [
-        ("dark", MenuBarShading.darkMenuBar),
-        ("light", MenuBarShading.lightMenuBar),
-        ("reduced-transparency-dark", MenuBarShading.reducedTransparencyDarkMenuBar),
-        ("reduced-transparency-light", MenuBarShading.reducedTransparencyLightMenuBar),
-    ])
-    func iconsLookAsIfDrawnWhiteOnBlack(name: String, shading: MenuBarShading) throws {
+    @Test(arguments: shadings, palettes)
+    private func iconsKeepCoverageInTheChosenColours(variant: (name: String, shading: MenuBarShading), palette: Palette)
+        throws
+    {
         let sheet = try IconSheet()
-
-        let shown = sheet.remapped(sheet.drawnByMacOS(shading), with: shading)
+        let targets = palette.colours.backdropTargets(in: .sRGB)
+        let range = targets.text - targets.background
+        try #require(
+            range.x != 0 && range.y != 0 && range.z != 0, "Each channel needs two endpoints to measure coverage.")
+        let drawn = sheet.drawnByMacOS(variant.shading)
+        let shown = sheet.remapped(drawn, with: variant.shading, background: targets.background, text: targets.text)
+        let reference = sheet.coverage.map { targets.background + range * $0 }
 
         let worst = try #require(
-            shown.indices.max { lhs, rhs in
-                difference(shown, sheet.coverage, at: lhs) < difference(shown, sheet.coverage, at: rhs)
-            })
+            shown.indices.map { index in
+                let strengthError = (shown[index] - reference[index]) / range
+                return (index, max(abs(strengthError.x), abs(strengthError.y), abs(strengthError.z)))
+            }.max { $0.1 < $1.1 })
         #expect(
-            difference(shown, sheet.coverage, at: worst) <= Self.maxDifference,
-            "\(sheet.name(at: worst % sheet.width)) shows \(shown[worst]) instead of \(sheet.coverage[worst]) at x \(worst % sheet.width), y \(worst / sheet.width)"
+            worst.1 <= palette.limit,
+            "\(sheet.name(at: worst.0 % sheet.width)) shows \(shown[worst.0]) instead of \(reference[worst.0]) at x \(worst.0 % sheet.width), y \(worst.0 / sheet.width)"
         )
-        try record(sheet, drawn: sheet.drawnByMacOS(shading), shown: shown, named: "\(name)-menu-bar")
+        try record(
+            sheet, drawn: drawn, comparison: (shown, reference), named: "\(palette.name)-\(variant.name)-menu-bar")
     }
 
     /// macOS's grey may come out a little lighter or darker than Nightbar expects, for example
@@ -85,25 +125,26 @@ struct IconLegibilityTests {
         let sheet = try IconSheet()
 
         let drawn = sheet.drawnByMacOS(actual)
-        let shown = sheet.remapped(drawn, with: expected)
+        let shown = sheet.remapped(drawn, with: expected, background: .zero, text: SIMD3(repeating: 1))
 
         let background = shown.indices.filter { sheet.coverage[$0] == 0 }
-        #expect(background.allSatisfy { shown[$0] == 0 })
-        try record(sheet, drawn: drawn, shown: shown, named: "\(name)-off-grey")
+        #expect(background.allSatisfy { shown[$0] == .zero })
+        let reference = sheet.coverage.map { SIMD3(repeating: $0) }
+        try record(sheet, drawn: drawn, comparison: (shown, reference), named: "\(name)-off-grey")
     }
 
-    private func difference(_ shown: [Float], _ coverage: [Float], at index: Int) -> Float {
-        abs(shown[index] - coverage[index])
-    }
-
-    /// Saves what macOS draws, what Nightbar shows and the white-on-black icons, one above the other.
-    private func record(_ sheet: IconSheet, drawn: [Float], shown: [Float], named name: String) throws {
-        let pixels = (drawn + shown + sheet.coverage).map { UInt8(($0 * 255).rounded()) }
+    /// Saves what macOS draws, what Nightbar shows and the direct colour reference, one above the other.
+    private func record(
+        _ sheet: IconSheet, drawn: [Float], comparison: (shown: [SIMD3<Float>], reference: [SIMD3<Float>]),
+        named name: String
+    ) throws {
+        let rows = drawn.map { SIMD3(repeating: $0) } + comparison.shown + comparison.reference
+        let pixels = rows.flatMap { [$0.x, $0.y, $0.z].map { UInt8(($0 * 255).rounded()) } }
         let image = try #require(
             NSBitmapImageRep(
                 bitmapDataPlanes: nil, pixelsWide: sheet.width, pixelsHigh: sheet.height * 3,
-                bitsPerSample: 8, samplesPerPixel: 1, hasAlpha: false, isPlanar: false,
-                colorSpaceName: .deviceWhite, bytesPerRow: sheet.width, bitsPerPixel: 8))
+                bitsPerSample: 8, samplesPerPixel: 3, hasAlpha: false, isPlanar: false,
+                colorSpaceName: .deviceRGB, bytesPerRow: sheet.width * 3, bitsPerPixel: 24))
         try #require(image.bitmapData).update(from: pixels, count: pixels.count)
         let png = try #require(image.representation(using: .png, properties: [:]))
         Attachment.record(png, named: "\(name).png")

@@ -43,24 +43,15 @@ struct MenuBarShading: Equatable {
         topBackground + (bottomBackground - topBackground) * height
     }
 
-    /// One remap for each of `rowCount` equal rows of the menu bar, from top to bottom. Each row
-    /// turns the background at its middle black.
-    func remaps(rowCount: Int) -> [ColorRemap] {
-        mapRows(rowCount: rowCount) { ColorRemap(background: $0, foreground: foreground) }
-    }
-
-    /// One colour matrix for each row, with targets already in the screen's colour space.
+    /// One colour matrix per row, from top to bottom, using the background at its middle.
+    /// The targets are already in the screen's colour space.
     func matrices(rowCount: Int, targetBackground: SIMD3<Float>, targetText: SIMD3<Float>) -> [[Float]] {
-        mapRows(rowCount: rowCount) {
-            ColorRemap.matrix(
-                background: $0, foreground: foreground, targetBackground: targetBackground, targetText: targetText)
-        }
-    }
-
-    private func mapRows<Result>(rowCount: Int, _ transform: (Float) -> Result) -> [Result] {
         (0..<rowCount).map { row in
             let middle = (Float(row) + 0.5) / Float(rowCount)
-            return transform(background(at: middle))
+            return ColorRemap.matrix(
+                background: background(at: middle), foreground: foreground,
+                targetBackground: targetBackground, targetText: targetText
+            )
         }
     }
 }

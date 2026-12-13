@@ -82,11 +82,14 @@ struct IconSheet {
         }
     }
 
-    /// `pixels` with each row remapped the way Nightbar's contrast layer does it.
-    func remapped(_ pixels: [Float], with shading: MenuBarShading) -> [Float] {
-        let remaps = shading.remaps(rowCount: Self.rowCount)
+    /// `pixels` with the same combined matrices Nightbar uses for each backdrop row.
+    func remapped(
+        _ pixels: [Float], with shading: MenuBarShading, background: SIMD3<Float>, text: SIMD3<Float>
+    ) -> [SIMD3<Float>] {
+        let matrices = shading.matrices(rowCount: Self.rowCount, targetBackground: background, targetText: text)
+            .map(BackdropMatrix.init(values:))
         return pixels.indices.map { index in
-            remaps[index / width / Self.scale].apply(pixels[index])
+            matrices[index / width / Self.scale].rgb(forGrey: pixels[index])
         }
     }
 

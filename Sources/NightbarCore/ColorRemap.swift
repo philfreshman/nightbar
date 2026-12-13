@@ -1,18 +1,9 @@
 /// Maps one colour channel to `gain × value + offset`, kept between 0 and 1 in the final output.
-struct ColorRemap: Equatable, Sendable {
-    let gain: Float
-    let offset: Float
+struct ColorRemap: Sendable {
+    private let gain: Float
+    private let offset: Float
 
-    /// The new value of one colour channel, from 0 to 1.
-    func apply(_ value: Float) -> Float {
-        min(max(gain * value + offset, 0), 1)
-    }
-
-    /// The remap as a 4 × 5 colour matrix, row by row: red, green, blue, alpha. Alpha stays as is.
-    var matrix: [Float] {
-        Self.matrix(red: self, green: self, blue: self)
-    }
-
+    /// The 4 × 5 colour matrix, row by row: red, green, blue, alpha. Alpha stays as is.
     private static func matrix(red: Self, green: Self, blue: Self) -> [Float] {
         [
             red.gain, 0, 0, 0, red.offset,
@@ -40,7 +31,7 @@ extension ColorRemap {
     /// the empty part of the battery, as the foreground at part strength over the background. A
     /// part drawn at 30 % of the way from the background to the foreground keeps that share
     /// between the new colours, less any background tolerance.
-    init(background: Float, foreground: Float, tolerance: Float = Self.backgroundTolerance) {
+    private init(background: Float, foreground: Float, tolerance: Float = Self.backgroundTolerance) {
         let black = background + tolerance * (foreground - background)
         gain = 1 / (foreground - black)
         offset = -black * gain

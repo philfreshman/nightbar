@@ -7,10 +7,10 @@ struct ColorRemapTests {
 
     @Test(arguments: [(Float(0), Float(0.9)), (0.45, 0), (0.29, 0)])
     func turnsBackgroundBlackAndForegroundWhite(background: Float, foreground: Float) {
-        let remap = ColorRemap(background: background, foreground: foreground)
+        let remap = standardMatrix(background: background, foreground: foreground)
 
-        #expect(remap.apply(background) == 0)
-        #expect(abs(remap.apply(foreground) - 1) < 0.0001)
+        #expect(remap.rgb(forGrey: background) == .zero)
+        #expect(abs(remap.rgb(forGrey: foreground).x - 1) < 0.0001)
     }
 
     /// A part drawn at some strength between background and foreground keeps that strength, less
@@ -18,29 +18,38 @@ struct ColorRemapTests {
     @Test(arguments: [Float(0.1), 0.27, 0.3, 0.5, 0.75])
     func keepsPartStrength(strength: Float) {
         for (background, foreground): (Float, Float) in [(0, 0.9), (0.45, 0), (0.29, 0)] {
-            let remap = ColorRemap(background: background, foreground: foreground)
+            let remap = standardMatrix(background: background, foreground: foreground)
             let value = background + strength * (foreground - background)
 
-            #expect(abs(remap.apply(value) - (strength - tolerance) / (1 - tolerance)) < 0.0001)
+            #expect(abs(remap.rgb(forGrey: value).x - (strength - tolerance) / (1 - tolerance)) < 0.0001)
         }
     }
 
     @Test func turnsValuesNearTheBackgroundBlack() {
-        let remap = ColorRemap(background: 0.45, foreground: 0)
+        let remap = standardMatrix(background: 0.45, foreground: 0)
 
-        #expect(remap.apply(0.45 * (1 - tolerance)) == 0)
-        #expect(remap.apply(0.5) == 0)
+        #expect(remap.rgb(forGrey: 0.45 * (1 - tolerance)) == .zero)
+        #expect(remap.rgb(forGrey: 0.5) == .zero)
     }
 
     @Test func matrixAppliesRemapToColourChannelsAndKeepsAlpha() {
-        let remap = ColorRemap(gain: -2, offset: 1)
+        let matrix = ColorRemap.matrix(
+            background: 0.5, foreground: 0, targetBackground: SIMD3(0.5, 0.5, 0.5), targetText: SIMD3(0.75, 0, 0.25)
+        )
 
         #expect(
-            remap.matrix == [
-                -2, 0, 0, 0, 1,
-                0, -2, 0, 0, 1,
-                0, 0, -2, 0, 1,
+            matrix == [
+                -0.5, 0, 0, 0, 0.75,
+                0, 1, 0, 0, 0,
+                0, 0, 0.5, 0, 0.25,
                 0, 0, 0, 1, 0,
             ])
+    }
+
+    private func standardMatrix(background: Float, foreground: Float) -> BackdropMatrix {
+        BackdropMatrix(
+            values: ColorRemap.matrix(
+                background: background, foreground: foreground, targetBackground: .zero, targetText: SIMD3(repeating: 1)
+            ))
     }
 }
