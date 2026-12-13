@@ -52,6 +52,24 @@ final class MenuBarOverlay: NSObject {
         super.init()
     }
 
+    /// The saved colours for the given menu bar appearance, or the standard colours.
+    func colours(forDark isDark: Bool) -> MenuBarColours {
+        guard let data = defaults.data(forKey: Self.coloursKey(forDark: isDark)),
+            let colours = try? JSONDecoder().decode(MenuBarColours.self, from: data)
+        else { return .standard }
+        return colours
+    }
+
+    /// Saves the colours for the given menu bar appearance without updating the overlays.
+    func setColours(_ colours: MenuBarColours, forDark isDark: Bool) {
+        guard let data = try? JSONEncoder().encode(colours) else { return }
+        defaults.set(data, forKey: Self.coloursKey(forDark: isDark))
+    }
+
+    private static func coloursKey(forDark isDark: Bool) -> String {
+        isDark ? "menuBarColours.dark" : "menuBarColours.light"
+    }
+
     /// Covers the screens' Spaces and starts following changes to screens and Spaces.
     func start() {
         NotificationCenter.default.addObserver(
