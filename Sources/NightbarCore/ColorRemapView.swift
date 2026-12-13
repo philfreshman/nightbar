@@ -2,7 +2,7 @@ import AppKit
 import QuartzCore
 
 /// Shows whatever lies behind its window, split into equal rows from top to bottom, each with its
-/// own `ColorRemap` applied.
+/// own colour matrix applied.
 ///
 /// AppKit has no public way to filter what lies behind a window. This view uses Core Animation's
 /// private backdrop layer and colour matrix filter, the same parts macOS uses for its own blur
@@ -13,19 +13,19 @@ final class ColorRemapView: NSView {
     /// menu bar once rather than once per row.
     private static let backdropGroupName = "app.nightbar.menu-bar"
 
-    /// One remap per row, from top to bottom.
-    var remaps: [ColorRemap] {
-        didSet { applyRemaps() }
+    /// One colour matrix per row, from top to bottom.
+    var matrices: [[Float]] {
+        didSet { applyMatrices() }
     }
 
     /// One backdrop layer per row, from top to bottom.
     private var rows: [CALayer] = []
 
-    init(remaps: [ColorRemap]) {
-        self.remaps = remaps
+    init(matrices: [[Float]]) {
+        self.matrices = matrices
         super.init(frame: .zero)
         wantsLayer = true
-        applyRemaps()
+        applyMatrices()
     }
 
     @available(*, unavailable)
@@ -42,24 +42,24 @@ final class ColorRemapView: NSView {
     }
 
     /// Swaps the filters at once. Core Animation would otherwise fade from the old colours to the new ones.
-    private func applyRemaps() {
+    private func applyMatrices() {
         CATransaction.begin()
         CATransaction.setDisableActions(true)
-        if rows.count != remaps.count {
+        if rows.count != matrices.count {
             replaceRows()
         }
-        for (row, remap) in zip(rows, remaps) {
-            row.filters = Self.makeColorMatrixFilter(remap.matrix).map { [$0] }
+        for (row, matrix) in zip(rows, matrices) {
+            row.filters = Self.makeColorMatrixFilter(matrix).map { [$0] }
         }
         CATransaction.commit()
     }
 
-    /// Makes one backdrop layer per remap, below the view's subviews.
+    /// Makes one backdrop layer per matrix, below the view's subviews.
     private func replaceRows() {
         for row in rows {
             row.removeFromSuperlayer()
         }
-        rows = remaps.compactMap { _ in Self.makeBackdropLayer() }
+        rows = matrices.compactMap { _ in Self.makeBackdropLayer() }
         for (index, row) in rows.enumerated() {
             layer?.insertSublayer(row, at: UInt32(index))
         }

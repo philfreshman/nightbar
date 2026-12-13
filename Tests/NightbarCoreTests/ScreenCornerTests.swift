@@ -37,15 +37,15 @@ struct ScreenCornerTests {
         (ScreenCorner.bottomLeft, CGPoint(x: 1, y: 1), CGPoint(x: 15, y: 15)),
         (ScreenCorner.bottomRight, CGPoint(x: 15, y: 1), CGPoint(x: 1, y: 15)),
     ])
-    func isBlackAtTheScreenCornerAndClearTowardsTheMiddle(corner: ScreenCorner, outer: CGPoint, inner: CGPoint) {
-        let shape = corner.blackShape(radius: radius)
+    func isFilledAtTheScreenCornerAndClearTowardsTheMiddle(corner: ScreenCorner, outer: CGPoint, inner: CGPoint) {
+        let shape = corner.filledShape(radius: radius)
 
         #expect(shape.contains(outer))
         #expect(!shape.contains(inner))
     }
 
     @Test func followsAQuarterCircle() {
-        let shape = ScreenCorner.topLeft.blackShape(radius: radius)
+        let shape = ScreenCorner.topLeft.filledShape(radius: radius)
 
         // The middle of the square is 11.3 points from the circle's centre at (16, 0), so inside it.
         #expect(!shape.contains(CGPoint(x: 8, y: 8)))

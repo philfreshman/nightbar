@@ -1,9 +1,8 @@
 /// The greys macOS draws the menu bar in over Nightbar's black strip: its background, which may
 /// change from the top row to the bottom one, and its text and icons.
 ///
-/// Nightbar remaps each row of the menu bar so its background turns black and its text white
-/// (see `ColorRemap`). Icons keep their faint parts, because every grey between background and
-/// text turns into the matching grey between black and white.
+/// Nightbar remaps each row to the chosen background and text colours (see `ColorRemap`).
+/// Faint parts of icons take a colour between those two, keeping their relative strength.
 struct MenuBarShading: Equatable {
     /// The background in the top row of the menu bar, from 0 (black) to 1 (white).
     let topBackground: Float
@@ -47,9 +46,21 @@ struct MenuBarShading: Equatable {
     /// One remap for each of `rowCount` equal rows of the menu bar, from top to bottom. Each row
     /// turns the background at its middle black.
     func remaps(rowCount: Int) -> [ColorRemap] {
+        mapRows(rowCount: rowCount) { ColorRemap(background: $0, foreground: foreground) }
+    }
+
+    /// One colour matrix for each row, with targets already in the screen's colour space.
+    func matrices(rowCount: Int, targetBackground: SIMD3<Float>, targetText: SIMD3<Float>) -> [[Float]] {
+        mapRows(rowCount: rowCount) {
+            ColorRemap.matrix(
+                background: $0, foreground: foreground, targetBackground: targetBackground, targetText: targetText)
+        }
+    }
+
+    private func mapRows<Result>(rowCount: Int, _ transform: (Float) -> Result) -> [Result] {
         (0..<rowCount).map { row in
             let middle = (Float(row) + 0.5) / Float(rowCount)
-            return ColorRemap(background: background(at: middle), foreground: foreground)
+            return transform(background(at: middle))
         }
     }
 }

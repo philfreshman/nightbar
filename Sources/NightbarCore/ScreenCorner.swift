@@ -1,6 +1,6 @@
 import CoreGraphics
 
-/// How round the black corners of the screen are.
+/// How round the corners of the screen are.
 enum CornerRadius: String, CaseIterable {
     case off, low, mid, high
 
@@ -29,9 +29,9 @@ enum CornerRadius: String, CaseIterable {
 
 /// One of the four corners of the screen area below the menu bar.
 ///
-/// Each corner is a small black square with a quarter circle cut out of it, so the area below
+/// Each corner is a small filled square with a quarter circle cut out of it, so the area below
 /// the menu bar looks like a rounded rectangle. The top corners hang just below the menu bar and
-/// join the black strip behind it. The bottom corners sit on the bottom edge of the screen.
+/// match its background. The bottom corners sit on the bottom edge of the screen.
 enum ScreenCorner: CaseIterable {
     case topLeft, topRight, bottomLeft, bottomRight
 
@@ -48,11 +48,11 @@ enum ScreenCorner: CaseIterable {
         )
     }
 
-    /// The black part of the corner, in a square of side `radius` with its origin at the bottom left.
+    /// The filled part of the corner, in a square of side `radius` with its origin at the bottom left.
     ///
     /// It runs along the two square edges that meet at the screen's corner, then curves back
     /// along a quarter circle centred on the square's opposite corner.
-    func blackShape(radius: CGFloat) -> CGPath {
+    func filledShape(radius: CGFloat) -> CGPath {
         let outerCorner = CGPoint(x: isLeft ? 0 : radius, y: isTop ? radius : 0)
         let verticalNeighbour = CGPoint(x: outerCorner.x, y: radius - outerCorner.y)
         let horizontalNeighbour = CGPoint(x: radius - outerCorner.x, y: outerCorner.y)

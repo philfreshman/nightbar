@@ -1,13 +1,14 @@
 import AppKit
+import QuartzCore
 
-/// The windows that black out the menu bar of one screen on one Space: a black strip behind the
-/// menu bar, a contrast layer over it, and black rounded corners below it.
+/// The windows that recolour the menu bar of one screen on one Space: a black strip behind the
+/// menu bar, a contrast layer over it, and matching rounded corners below it.
 ///
-/// The strip sits just above the wallpaper, below desktop icons and windows, so the menu bar
-/// looks black and the wallpaper itself stays untouched. On a light wallpaper that is not
-/// enough: macOS lays a grey gradient over the strip, and it may draw black text, because it
-/// picks the menu bar colours from the wallpaper and ignores windows. So a contrast layer sits
-/// over the menu bar and remaps its colours to black with white text (see `MenuBarShading`).
+/// The strip sits just above the wallpaper, below desktop icons and windows, giving the menu bar
+/// a solid base without changing the wallpaper. On a light wallpaper macOS lays a grey gradient
+/// over the strip, and it may draw black text: it picks the menu bar colours from the wallpaper
+/// and ignores windows. The contrast layer remaps the menu bar to the chosen colours
+/// (see `MenuBarShading`).
 ///
 /// The corners sit above windows, so the screen area below the menu bar looks like a rounded
 /// rectangle even when a window fills it. They stay below menus, so menus are never cut off.
@@ -18,13 +19,20 @@ import AppKit
 /// colours.
 @MainActor
 final class ScreenOverlay {
+    /// The contrast window and the two views that change when the menu bar colours change.
+    private struct ContrastLayer {
+        let window: NSWindow
+        let view: ColorRemapView
+        let bottomEdgeCover: NSView
+    }
+
     /// The window level of the strip: just above the wallpaper.
     ///
     /// macOS keeps a window called "underbelly" one level above the desktop icons. On a light
     /// wallpaper it lays a grey gradient over the menu bar. The strip must stay below it: above
     /// it, the bar would be black under black text, and the contrast layer would turn it all
-    /// white. With the strip below, the contrast layer gets black text on grey, which it can
-    /// remap to white text on black.
+    /// to the text colour. With the strip below, the contrast layer gets black text on grey,
+    /// which it can remap to the chosen colours.
     static let stripLevel = NSWindow.Level(Int(CGWindowLevelForKey(.desktopWindow)) + 1)
     private static let cornerLevel = NSWindow.Level.statusBar
     /// Above the menu bar and its icons, below menus.
@@ -39,8 +47,9 @@ final class ScreenOverlay {
     static let activeSpaceBehavior: NSWindow.CollectionBehavior = [.transient, .ignoresCycle]
 
     let displayID: CGDirectDisplayID?
+    private let colourSpace: NSColorSpace
     private let strip: NSWindow
-    private let contrastLayer: NSWindow?
+    private let contrast: ContrastLayer?
     private let corners: [NSWindow]
 
     /// Whether the windows are on the Space their screen shows now.
@@ -56,23 +65,41 @@ final class ScreenOverlay {
     /// The windows from bottom to top: the strip first, so the contrast layer never sits over a
     /// menu bar without its strip. That would flash for a frame.
     private var windowsInShowingOrder: [NSWindow] {
-        [strip] + [contrastLayer].compactMap { $0 } + corners
+        [strip] + [contrast?.window].compactMap { $0 } + corners
     }
 
     /// Shows the windows on the active Space, or on `space` when given. That Space may be one the
     /// user has not visited yet.
-    init(screen: NSScreen, cornerRadius: CornerRadius, shading: MenuBarShading, space: SpaceID? = nil) {
+    init(
+        screen: NSScreen, cornerRadius: CornerRadius, shading: MenuBarShading, colours: MenuBarColours,
+        space: SpaceID? = nil
+    ) {
         displayID = screen.displayID
+        colourSpace = screen.colorSpace ?? .sRGB
         strip = Self.makeStrip(for: screen)
-        contrastLayer = Self.makeContrastLayer(for: screen, shading: shading)
-        corners = Self.makeCorners(for: screen, radius: cornerRadius.points)
+        contrast = Self.makeContrastLayer(
+            for: screen, shading: shading, colours: colours, colourSpace: colourSpace)
+        corners = Self.makeCorners(
+            for: screen, radius: cornerRadius.points, fillColour: colours.background.sRGBColor.cgColor)
         show(on: space)
     }
 
-    /// Remaps the contrast layer for the menu bar's new colours. Does nothing when the screen has none.
-    func setShading(_ shading: MenuBarShading) {
-        guard let remapView = contrastLayer?.contentView as? ColorRemapView else { return }
-        remapView.remaps = shading.remaps(rowCount: remapView.remaps.count)
+    /// Updates menu bar shading and colours without replacing the windows.
+    func setAppearance(shading: MenuBarShading, colours: MenuBarColours) {
+        let fillColour = colours.background.sRGBColor.cgColor
+        for window in corners {
+            (window.contentView as? CornerView)?.setFillColour(fillColour)
+        }
+
+        guard let contrast else { return }
+        let targets = colours.backdropTargets(in: colourSpace)
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        contrast.view.matrices = shading.matrices(
+            rowCount: contrast.view.matrices.count, targetBackground: targets.background, targetText: targets.text
+        )
+        contrast.bottomEdgeCover.layer?.backgroundColor = fillColour
+        CATransaction.commit()
     }
 
     /// Makes the windows transient while their Space is shown and stationary while it is not (see
@@ -108,6 +135,7 @@ final class ScreenOverlay {
 
     private static func makeStrip(for screen: NSScreen) -> NSWindow {
         let strip = makeOverlayWindow(frame: screen.menuBarFrame, level: stripLevel)
+        strip.displaysWhenScreenProfileChanges = true
         strip.backgroundColor = .black
         strip.isOpaque = true
         return strip
@@ -118,31 +146,38 @@ final class ScreenOverlay {
     ///
     /// The layer has one row per point of the menu bar's height, each remapped for the grey macOS
     /// draws in that row.
-    private static func makeContrastLayer(for screen: NSScreen, shading: MenuBarShading) -> NSWindow? {
+    private static func makeContrastLayer(
+        for screen: NSScreen, shading: MenuBarShading, colours: MenuBarColours, colourSpace: NSColorSpace
+    ) -> ContrastLayer? {
         guard screen.reservesSpaceForMenuBar else { return nil }
 
         let window = makeOverlayWindow(frame: screen.menuBarFrame, level: contrastLevel)
         window.backgroundColor = .clear
         window.isOpaque = false
         let rowCount = max(Int(screen.menuBarFrame.height.rounded()), 1)
-        let remapView = ColorRemapView(remaps: shading.remaps(rowCount: rowCount))
-        remapView.addSubview(makeBottomEdgeCover(width: window.frame.width))
+        let targets = colours.backdropTargets(in: colourSpace)
+        let remapView = ColorRemapView(
+            matrices: shading.matrices(
+                rowCount: rowCount, targetBackground: targets.background, targetText: targets.text)
+        )
+        let cover = makeBottomEdgeCover(width: window.frame.width, fillColour: colours.background.sRGBColor.cgColor)
+        remapView.addSubview(cover)
         window.contentView = remapView
-        return window
+        return ContrastLayer(window: window, view: remapView, bottomEdgeCover: cover)
     }
 
     /// A window right below the menu bar draws its dark border into the menu bar's last pixel
-    /// row. The remap for a light menu bar would turn that border into a white line, so this
-    /// black edge covers it.
-    private static func makeBottomEdgeCover(width: CGFloat) -> NSView {
+    /// row. The remap for a light menu bar would turn that border into a line in the text colour.
+    /// This cover sits above the backdrop rows, so it can fill the edge in the background colour.
+    private static func makeBottomEdgeCover(width: CGFloat, fillColour: CGColor) -> NSView {
         let cover = NSView(frame: CGRect(x: 0, y: 0, width: width, height: 1))
         cover.autoresizingMask = [.width]
         cover.wantsLayer = true
-        cover.layer?.backgroundColor = NSColor.black.cgColor
+        cover.layer?.backgroundColor = fillColour
         return cover
     }
 
-    private static func makeCorners(for screen: NSScreen, radius: CGFloat) -> [NSWindow] {
+    private static func makeCorners(for screen: NSScreen, radius: CGFloat, fillColour: CGColor) -> [NSWindow] {
         guard radius > 0 else { return [] }
 
         return ScreenCorner.allCases.map { corner in
@@ -152,7 +187,7 @@ final class ScreenOverlay {
             let window = makeOverlayWindow(frame: frame, level: cornerLevel)
             window.backgroundColor = .clear
             window.isOpaque = false
-            window.contentView = CornerView(corner: corner, radius: radius)
+            window.contentView = CornerView(corner: corner, radius: radius, fillColour: fillColour)
             return window
         }
     }
