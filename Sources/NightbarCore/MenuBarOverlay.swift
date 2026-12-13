@@ -24,6 +24,9 @@ final class MenuBarOverlay: NSObject {
     private var systemAppearanceObservation: NSKeyValueObservation?
     private var appliedAppearance: MenuBarAppearance?
 
+    /// Lets the colours window refresh its active badge and disabled notice.
+    var onSettingsStatusChange: (@MainActor () -> Void)?
+
     /// The menu bar appearance reported by the status item, which can follow the wallpaper.
     var isMenuBarTintDark = true {
         didSet { applyAppearance(appearance) }
@@ -44,6 +47,7 @@ final class MenuBarOverlay: NSObject {
         set {
             defaults.set(newValue, forKey: Self.enabledKey)
             rebuild()
+            onSettingsStatusChange?()
         }
     }
 
@@ -198,6 +202,7 @@ extension MenuBarOverlay {
         for overlay in screenOverlays {
             overlay.setAppearance(shading: appearance.shading, colours: appearance.colours)
         }
+        onSettingsStatusChange?()
     }
 
     /// When the user removes a Space, macOS moves its windows to another one, which then has

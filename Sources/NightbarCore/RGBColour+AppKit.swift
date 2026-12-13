@@ -2,6 +2,15 @@ import AppKit
 
 @MainActor
 extension RGBColour {
+    /// Converts the picker colour to the sRGB values used in preferences.
+    init?(sRGB colour: NSColor) {
+        guard let converted = colour.usingColorSpace(.sRGB) else { return nil }
+        self.init(
+            red: Float(converted.redComponent), green: Float(converted.greenComponent),
+            blue: Float(converted.blueComponent)
+        )
+    }
+
     var sRGBColor: NSColor {
         NSColor(srgbRed: CGFloat(red), green: CGFloat(green), blue: CGFloat(blue), alpha: 1)
     }

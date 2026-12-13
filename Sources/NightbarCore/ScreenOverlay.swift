@@ -135,6 +135,7 @@ final class ScreenOverlay {
 
     private static func makeStrip(for screen: NSScreen) -> NSWindow {
         let strip = makeOverlayWindow(frame: screen.menuBarFrame, level: stripLevel)
+        // Keep receiving profile changes even when this screen has no contrast window.
         strip.displaysWhenScreenProfileChanges = true
         strip.backgroundColor = .black
         strip.isOpaque = true
@@ -152,6 +153,8 @@ final class ScreenOverlay {
         guard screen.reservesSpaceForMenuBar else { return nil }
 
         let window = makeOverlayWindow(frame: screen.menuBarFrame, level: contrastLevel)
+        // The backdrop matrices are built for the screen's current profile.
+        window.displaysWhenScreenProfileChanges = true
         window.backgroundColor = .clear
         window.isOpaque = false
         let rowCount = max(Int(screen.menuBarFrame.height.rounded()), 1)
