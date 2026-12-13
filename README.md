@@ -6,7 +6,7 @@
 
 <p align="center">
   <strong>A black menu bar for macOS.</strong><br>
-  White icons on solid black, on any wallpaper. The notch disappears, your wallpaper stays untouched.
+  White icons on solid black by default, on any wallpaper. The notch disappears into the black bar, and your wallpaper stays untouched.
 </p>
 
 <p align="center">
@@ -21,21 +21,32 @@
 
 ## Why Nightbar
 
-- **Readable at a glance.** White icons on solid black, whatever the wallpaper.
-- **The notch blends in.** The cut-out disappears into one clean edge.
+- **Readable at a glance.** White icons on solid black by default, or your choice of background and text colours.
+- **The notch blends in.** With a black bar, the cut-out disappears into one clean edge.
 - **Your wallpaper stays yours.** Never edited or replaced. Turn Nightbar off and it is all back.
 
 ## How it works
 
 Nightbar puts a black strip behind the menu bar, just above the wallpaper. macOS sees black behind the bar and draws it black with white icons.
 
-On a light wallpaper, macOS may still tint the bar grey and draw black text, and with Reduce Transparency on it paints the bar a solid grey. A see-through layer over the menu bar turns the grey black and the text white; clicks pass straight through it. This layer uses private Core Animation parts, so a future macOS may break it; the strip keeps working either way.
+On a light wallpaper, macOS may still tint the bar grey and draw black text, and with Reduce Transparency on it paints the bar a solid grey. A see-through layer over the menu bar remaps that background and text to the chosen colours; clicks pass straight through it. This layer uses private Core Animation parts, so a future macOS may break it; the strip keeps working either way.
 
 Works on every display and in every Space. Full-screen apps are left alone.
 
 ## Settings
 
-On or off, launch at login, rounded corners under the bar, quit. That is the whole menu.
+Open **Colours…** from the Nightbar menu to set the light and dark menu bars separately. Nightbar follows the menu bar appearance macOS chooses from the wallpaper; with Reduce Transparency on, it follows the system's Light or Dark Mode instead. The colours change as you edit them. **Automatic Text Colour** picks whichever of black or white has higher contrast; turn it off to choose your own text colour. **Reset to Black** restores the default black bar and automatic white text for that appearance.
+
+The Nightbar menu also lets you turn Nightbar on or off, round the corners and launch at login.
+
+## Limitations
+
+- Coloured status icons are recoloured too.
+- A non-black background makes the notch visible.
+- Colours are saved in sRGB; colours outside that gamut, including some Display P3 colours, are clipped to it.
+- Nightbar uses measured macOS greys for the menu bar. If macOS changes those greys, the displayed colour may differ from the one you picked.
+
+Automatic text contrast is calculated for the chosen sRGB colours. The black and white contrast ratios against any background multiply to 21, so the better one is always at least √21 (about 4.58:1), above the WCAG 4.5:1 threshold. A manually chosen text colour has no such guarantee.
 
 ## Install
 
