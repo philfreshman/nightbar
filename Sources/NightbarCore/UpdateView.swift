@@ -1,15 +1,17 @@
 import SwiftUI
 
 /// The content of the update window: the app and its version, what the update check found,
-/// one button for the next step, and links to the project on GitHub.
+/// one button for the next step, old copies of Nightbar to clear away, and links to the project on GitHub.
 struct UpdateView: View {
     let model: UpdateModel
+    let oldCopies: OldCopiesModel
 
     var body: some View {
         VStack(spacing: 14) {
             header
             UpdateStatusLine(state: model.state)
             primaryButton
+            OldCopiesSection(model: oldCopies)
             links
         }
         .padding(20)
@@ -96,6 +98,60 @@ private struct UpdateStatusLine: View {
                 .controlSize(.small)
             Text(title)
         }
+    }
+}
+
+/// Lists old copies of Nightbar and offers to move them to the Trash, so macOS does not open one of them instead.
+private struct OldCopiesSection: View {
+    let model: OldCopiesModel
+
+    var body: some View {
+        switch model.state {
+        case .none:
+            EmptyView()
+        case .found(let copies):
+            list(copies, isRemoving: false)
+        case .removing(let copies):
+            list(copies, isRemoving: true)
+        case .removed:
+            note(Text("The other copies are in the Trash."))
+        case .failed(let message):
+            note(Text(message).foregroundStyle(.red))
+        }
+    }
+
+    private func list(_ copies: [AppCopy], isRemoving: Bool) -> some View {
+        VStack(spacing: 6) {
+            Divider()
+            Text(
+                copies.count == 1
+                    ? "Another copy of Nightbar is on this Mac:" : "Other copies of Nightbar are on this Mac:"
+            )
+            .font(.callout)
+            ForEach(copies, id: \.url) { copy in
+                Text(Self.description(of: copy))
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+                    .truncationMode(.middle)
+            }
+            Button("Move to Trash") { Task { await model.moveToTrash() } }
+                .disabled(isRemoving)
+        }
+        .multilineTextAlignment(.center)
+    }
+
+    private func note(_ text: Text) -> some View {
+        VStack(spacing: 6) {
+            Divider()
+            text.font(.callout).multilineTextAlignment(.center)
+        }
+    }
+
+    /// The copy's place, with `~` for the home folder, and its version when it has one.
+    private static func description(of copy: AppCopy) -> String {
+        let location = (copy.url.path as NSString).abbreviatingWithTildeInPath
+        return copy.version.map { "\(location) (\($0))" } ?? location
     }
 }
 
