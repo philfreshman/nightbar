@@ -78,6 +78,8 @@ To build the full app bundle with its icon:
 open "build/Nightbar.app"
 ```
 
+Without `SIGNING_IDENTITY` this is a development build called Nightbar Dev, with the bundle identifier `local.nightbar.Nightbar.dev`. macOS treats it as a separate app from the installed release, and it does not update itself, so "Check for Updates" never puts a release in its place. Quit one copy before you open the other, because both draw over the same menu bar.
+
 ## Test
 
 ```bash

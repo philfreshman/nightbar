@@ -14,6 +14,18 @@ mkdir -p "$app/Contents/MacOS"
 cp "$binary_dir/Nightbar" "$app/Contents/MacOS/Nightbar"
 cp Resources/Info.plist "$app/Contents/Info.plist"
 
+# Without a Developer ID this is a development build. It gets a name and bundle identifier of its own, so macOS
+# keeps it apart from the installed release, and it does not update itself (see AppBuild.swift).
+if [ -z "${SIGNING_IDENTITY:-}" ]; then
+    plist="$app/Contents/Info.plist"
+    identifier="$(/usr/libexec/PlistBuddy -c "Print :CFBundleIdentifier" "$plist")"
+    /usr/libexec/PlistBuddy \
+        -c "Set :CFBundleIdentifier $identifier.dev" \
+        -c "Set :CFBundleName Nightbar Dev" \
+        -c "Set :CFBundleDisplayName Nightbar Dev" \
+        "$plist"
+fi
+
 # Compile the Icon Composer icon into Assets.car (macOS 26+) and AppIcon.icns (older macOS).
 mkdir -p "$app/Contents/Resources"
 xcrun actool Resources/AppIcon.icon \
