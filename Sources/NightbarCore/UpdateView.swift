@@ -69,6 +69,8 @@ private struct UpdateStatusLine: View {
             switch state {
             case .checking:
                 progress("Checking for updates…")
+            case .developmentBuild:
+                Text("This is a development build, so it does not update itself.")
             case .upToDate:
                 Label("You're up to date.", systemImage: "checkmark.circle.fill")
                     .symbolRenderingMode(.multicolor)
@@ -107,7 +109,7 @@ enum UpdatePrimaryAction: Equatable {
 
     init(state: UpdateModel.State) {
         switch state {
-        case .checking, .upToDate: self = .waiting
+        case .checking, .developmentBuild, .upToDate: self = .waiting
         case .updateAvailable: self = .update
         case .installing: self = .updating
         case .installed: self = .restart

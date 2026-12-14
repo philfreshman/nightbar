@@ -36,6 +36,24 @@ struct UpdateModelTests {
         #expect(model.latestRelease == release)
     }
 
+    @Test func developmentBuildSkipsCheck() async {
+        let model = makeModel(checkResult: .success(.updateAvailable(release)), isDevelopmentBuild: true)
+
+        await model.check()
+
+        #expect(model.state == .developmentBuild)
+        #expect(model.latestRelease == nil)
+    }
+
+    @Test func developmentBuildInstallsNothing() async {
+        let model = makeModel(checkResult: .success(.updateAvailable(release)), isDevelopmentBuild: true)
+        await model.check()
+
+        await model.installUpdate()
+
+        #expect(model.state == .developmentBuild)
+    }
+
     @Test func failedCheckShowsError() async {
         let model = makeModel(checkResult: .failure(FakeError()))
 
@@ -115,6 +133,7 @@ struct UpdateModelTests {
 
     @Test func primaryActionFollowsState() {
         #expect(UpdatePrimaryAction(state: .checking) == .waiting)
+        #expect(UpdatePrimaryAction(state: .developmentBuild) == .waiting)
         #expect(UpdatePrimaryAction(state: .upToDate(latest: release)) == .waiting)
         #expect(UpdatePrimaryAction(state: .updateAvailable(release)) == .update)
         #expect(UpdatePrimaryAction(state: .installing(release)) == .updating)
@@ -132,11 +151,13 @@ struct UpdateModelTests {
 
     private func makeModel(
         checkResult: Result<UpdateCheckResult, Error>,
+        isDevelopmentBuild: Bool = false,
         installError: Error? = nil,
         installGate: AsyncStream<Void>? = nil
     ) -> UpdateModel {
         UpdateModel(
             currentVersion: current,
+            isDevelopmentBuild: isDevelopmentBuild,
             checker: FakeChecker(result: checkResult),
             installer: FakeInstaller(error: installError, gate: installGate)
         )

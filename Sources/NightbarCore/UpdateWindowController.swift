@@ -17,6 +17,7 @@ final class UpdateWindowController {
         UpdateWindowController(
             model: UpdateModel(
                 currentVersion: .current,
+                isDevelopmentBuild: AppBuild.isDevelopment,
                 checker: GitHubUpdateChecker(),
                 installer: UpdateInstaller()
             ))

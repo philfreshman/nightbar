@@ -5,12 +5,14 @@ import Observation
 ///
 /// A check finds the app up to date, finds an update, or fails. An update can then be installed,
 /// which ends with the new copy in place (ready to restart into) or with an error.
+/// A development build skips all of this: it never puts a release in its own place.
 @MainActor
 @Observable
 final class UpdateModel {
     /// The step the window is at, with the release it is about where there is one.
     enum State: Equatable {
         case checking
+        case developmentBuild
         case upToDate(latest: Release)
         case updateAvailable(Release)
         case installing(Release)
@@ -26,11 +28,18 @@ final class UpdateModel {
     /// The running app's version, or nil when it runs outside an app bundle.
     let currentVersion: AppVersion?
 
+    private let isDevelopmentBuild: Bool
     private let checker: UpdateChecking
     private let installer: UpdateInstalling
 
-    init(currentVersion: AppVersion?, checker: UpdateChecking, installer: UpdateInstalling) {
+    init(
+        currentVersion: AppVersion?,
+        isDevelopmentBuild: Bool = false,
+        checker: UpdateChecking,
+        installer: UpdateInstalling
+    ) {
         self.currentVersion = currentVersion
+        self.isDevelopmentBuild = isDevelopmentBuild
         self.checker = checker
         self.installer = installer
     }
@@ -44,9 +53,13 @@ final class UpdateModel {
         }
     }
 
-    /// Asks for the latest release. Does nothing once an install has started.
+    /// Asks for the latest release. Does nothing once an install has started, and asks nothing in a development build.
     func check() async {
         guard !isInstallStarted else { return }
+        guard !isDevelopmentBuild else {
+            state = .developmentBuild
+            return
+        }
         state = .checking
 
         let outcome: State
@@ -90,7 +103,7 @@ final class UpdateModel {
         switch state {
         case .upToDate(let release), .updateAvailable(let release), .installing(let release), .installed(let release):
             release
-        case .checking, .failed:
+        case .checking, .developmentBuild, .failed:
             nil
         }
     }
