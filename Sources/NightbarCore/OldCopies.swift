@@ -5,47 +5,56 @@ struct AppCopy: Equatable, Sendable {
     let url: URL
     /// The copy's version, or nil when its Info.plist has none that can be read.
     let version: AppVersion?
+
+    /// Where the copy is, with `~` for the home folder.
+    var location: String {
+        (url.path as NSString).abbreviatingWithTildeInPath
+    }
 }
 
-/// Finds old copies of the running app and moves them to the Trash, so an update does not leave a second, older
-/// Nightbar behind that macOS might open instead.
+/// Finds old copies of the running app and deletes them, so an update does not leave a second, older Nightbar behind
+/// that macOS might open instead.
 @MainActor
 protocol OldCopiesHandling {
-    /// Copies at the running app's version or older, other than the running copy and copies that are running.
-    func oldCopies() -> [AppCopy]
+    /// Copies at `version` or older, other than the running copy and copies that are running.
+    func oldCopies(upTo version: AppVersion) -> [AppCopy]
 
-    /// Moves the copies to the Trash, where they can still be put back.
-    func moveToTrash(_ copies: [AppCopy]) async throws
+    /// Deletes the copies for good, without the Trash. Throws `OldCopiesNotDeleted` for those it could not delete.
+    func delete(_ copies: [AppCopy]) throws
 }
 
-/// Finds copies through LaunchServices, which knows every app bundle macOS has seen, and trashes them with NSWorkspace.
+/// Some old copies could not be deleted, for example because they belong to another user.
+struct OldCopiesNotDeleted: LocalizedError {
+    let copies: [AppCopy]
+
+    var errorDescription: String? {
+        let paths = copies.map(\.location).joined(separator: ", ")
+        return "Nightbar could not delete \(paths). Delete \(copies.count == 1 ? "it" : "them") in the Finder."
+    }
+}
+
+/// Finds copies through LaunchServices, which knows every app bundle macOS has seen, and deletes them with FileManager.
 /// A development build finds none: its bundle identifier is its own, and its old copies are build output.
 @MainActor
 struct OldCopiesCleaner {
     private let appURL: URL
     private let bundleIdentifier: String?
-    private let currentVersion: AppVersion?
 
-    init(
-        appURL: URL = Bundle.main.bundleURL,
-        bundleIdentifier: String? = Bundle.main.bundleIdentifier,
-        currentVersion: AppVersion? = .current
-    ) {
+    init(appURL: URL = Bundle.main.bundleURL, bundleIdentifier: String? = Bundle.main.bundleIdentifier) {
         self.appURL = appURL
         self.bundleIdentifier = bundleIdentifier
-        self.currentVersion = currentVersion
     }
 
-    /// Picks the copies worth removing, each once: not running, not newer than the running app, and not in a place where
-    /// removing does nothing or is not ours to do (the Trash, a translocated copy Gatekeeper runs from).
+    /// Picks the copies worth deleting, each once: not running, not newer than `version`, and not in a place where
+    /// deleting is not ours to do (the Trash, a translocated copy Gatekeeper runs from). A copy without a readable
+    /// version counts as old.
     nonisolated static func oldCopies(
-        among copies: [AppCopy], running runningPaths: Set<String>, currentVersion: AppVersion?
+        among copies: [AppCopy], running runningPaths: Set<String>, upTo version: AppVersion
     ) -> [AppCopy] {
         var seenPaths = runningPaths
         return copies.filter { copy in
             guard isRemovable(copy.url), seenPaths.insert(path(of: copy.url)).inserted else { return false }
-            guard let currentVersion, let version = copy.version else { return true }
-            return version <= currentVersion
+            return copy.version.map { $0 <= version } ?? true
         }
     }
 
@@ -77,17 +86,17 @@ struct OldCopiesCleaner {
 }
 
 extension OldCopiesCleaner: OldCopiesHandling {
-    func oldCopies() -> [AppCopy] {
+    func oldCopies(upTo version: AppVersion) -> [AppCopy] {
         guard let bundleIdentifier, !AppBuild.isDevelopment(bundleIdentifier: bundleIdentifier) else { return [] }
         let copies = NSWorkspace.shared.urlsForApplications(withBundleIdentifier: bundleIdentifier)
             .filter(Self.existsOnWritableVolume)
             .map(Self.copy(at:))
-        return Self.oldCopies(
-            among: copies, running: runningPaths(of: bundleIdentifier), currentVersion: currentVersion
-        )
+        return Self.oldCopies(among: copies, running: runningPaths(of: bundleIdentifier), upTo: version)
     }
 
-    func moveToTrash(_ copies: [AppCopy]) async throws {
-        _ = try await NSWorkspace.shared.recycle(copies.map(\.url))
+    /// Tries every copy, so one that cannot be deleted does not keep the others.
+    func delete(_ copies: [AppCopy]) throws {
+        let notDeleted = copies.filter { (try? FileManager.default.removeItem(at: $0.url)) == nil }
+        guard notDeleted.isEmpty else { throw OldCopiesNotDeleted(copies: notDeleted) }
     }
 }

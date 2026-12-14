@@ -1,41 +1,52 @@
 import Foundation
 import Observation
 
-/// What the update window shows about old copies of Nightbar: none, some that can be moved to the Trash, or how moving
-/// them went.
+/// What the update window shows about old copies of Nightbar: none, some that can be deleted, the ones it deleted, or
+/// why deleting failed. An installed update deletes old copies without asking.
 @MainActor
 @Observable
 final class OldCopiesModel {
     enum State: Equatable {
         case none
         case found([AppCopy])
-        case removing([AppCopy])
-        case removed
+        case deleted([AppCopy])
         case failed(message: String)
     }
 
     private(set) var state: State = .none
 
     private let handler: OldCopiesHandling
+    private let currentVersion: AppVersion?
 
-    init(handler: OldCopiesHandling) {
+    /// A nil `currentVersion` (the app runs outside a bundle) finds no copies.
+    init(handler: OldCopiesHandling, currentVersion: AppVersion?) {
         self.handler = handler
+        self.currentVersion = currentVersion
     }
 
-    /// Looks for old copies again, unless some are being moved to the Trash right now.
+    /// Looks for copies at the running version or older.
     func refresh() {
-        if case .removing = state { return }
-        let copies = handler.oldCopies()
+        let copies = currentVersion.map(handler.oldCopies(upTo:)) ?? []
         state = copies.isEmpty ? .none : .found(copies)
     }
 
-    /// Moves the copies the last look found to the Trash. Does nothing when it found none.
-    func moveToTrash() async {
+    /// Deletes the copies the last look found. Does nothing when it found none.
+    func deleteFound() {
         guard case .found(let copies) = state else { return }
-        state = .removing(copies)
+        delete(copies)
+    }
+
+    /// Deletes every copy at `version` or older, as an installed update does for the version it installed.
+    func deleteCopies(upTo version: AppVersion) {
+        let copies = handler.oldCopies(upTo: version)
+        guard !copies.isEmpty else { return }
+        delete(copies)
+    }
+
+    private func delete(_ copies: [AppCopy]) {
         do {
-            try await handler.moveToTrash(copies)
-            state = .removed
+            try handler.delete(copies)
+            state = .deleted(copies)
         } catch {
             state = .failed(message: error.localizedDescription)
         }

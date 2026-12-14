@@ -101,7 +101,8 @@ private struct UpdateStatusLine: View {
     }
 }
 
-/// Lists old copies of Nightbar and offers to move them to the Trash, so macOS does not open one of them instead.
+/// Lists old copies of Nightbar, which an update deletes and the Delete button deletes before one, so macOS does not
+/// open one of them instead.
 private struct OldCopiesSection: View {
     let model: OldCopiesModel
 
@@ -110,24 +111,30 @@ private struct OldCopiesSection: View {
         case .none:
             EmptyView()
         case .found(let copies):
-            list(copies, isRemoving: false)
-        case .removing(let copies):
-            list(copies, isRemoving: true)
-        case .removed:
-            note(Text("The other copies are in the Trash."))
+            section(title: Self.foundTitle(count: copies.count), copies: copies) {
+                Button("Delete", role: .destructive) { model.deleteFound() }
+            }
+        case .deleted(let copies):
+            section(title: "Deleted old copies of Nightbar:", copies: copies) { EmptyView() }
         case .failed(let message):
-            note(Text(message).foregroundStyle(.red))
+            VStack(spacing: 6) {
+                Divider()
+                Text(message)
+                    .font(.callout)
+                    .foregroundStyle(.red)
+            }
         }
     }
 
-    private func list(_ copies: [AppCopy], isRemoving: Bool) -> some View {
+    private static func foundTitle(count: Int) -> String {
+        count == 1 ? "An old copy of Nightbar is on this Mac:" : "Old copies of Nightbar are on this Mac:"
+    }
+
+    private func section(title: String, copies: [AppCopy], @ViewBuilder action: () -> some View) -> some View {
         VStack(spacing: 6) {
             Divider()
-            Text(
-                copies.count == 1
-                    ? "Another copy of Nightbar is on this Mac:" : "Other copies of Nightbar are on this Mac:"
-            )
-            .font(.callout)
+            Text(title)
+                .font(.callout)
             ForEach(copies, id: \.url) { copy in
                 Text(Self.description(of: copy))
                     .font(.caption)
@@ -135,23 +142,14 @@ private struct OldCopiesSection: View {
                     .lineLimit(1)
                     .truncationMode(.middle)
             }
-            Button("Move to Trash") { Task { await model.moveToTrash() } }
-                .disabled(isRemoving)
+            action()
         }
         .multilineTextAlignment(.center)
     }
 
-    private func note(_ text: Text) -> some View {
-        VStack(spacing: 6) {
-            Divider()
-            text.font(.callout).multilineTextAlignment(.center)
-        }
-    }
-
-    /// The copy's place, with `~` for the home folder, and its version when it has one.
+    /// The copy's place and its version when it has one.
     private static func description(of copy: AppCopy) -> String {
-        let location = (copy.url.path as NSString).abbreviatingWithTildeInPath
-        return copy.version.map { "\(location) (\($0))" } ?? location
+        copy.version.map { "\(copy.location) (\($0))" } ?? copy.location
     }
 }
 

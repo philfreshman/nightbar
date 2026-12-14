@@ -206,7 +206,7 @@ private enum FakeApp {
 }
 
 /// A folder of its own under the system's temporary folder, removed when the test is done with it.
-private final class TemporaryFolder {
+final class TemporaryFolder {
     let url: URL
 
     init() throws {

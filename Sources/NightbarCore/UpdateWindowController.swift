@@ -14,17 +14,17 @@ final class UpdateWindowController {
         self.oldCopies = oldCopies
     }
 
-    /// A window that checks GitHub for updates to the running app, installs them and clears away old copies.
+    /// A window that checks GitHub for updates to the running app, installs them and deletes old copies.
     static func make() -> UpdateWindowController {
-        UpdateWindowController(
-            model: UpdateModel(
-                currentVersion: .current,
-                isDevelopmentBuild: AppBuild.isDevelopment,
-                checker: GitHubUpdateChecker(),
-                installer: UpdateInstaller()
-            ),
-            oldCopies: OldCopiesModel(handler: OldCopiesCleaner())
+        let oldCopies = OldCopiesModel(handler: OldCopiesCleaner(), currentVersion: .current)
+        let model = UpdateModel(
+            currentVersion: .current,
+            isDevelopmentBuild: AppBuild.isDevelopment,
+            checker: GitHubUpdateChecker(),
+            installer: UpdateInstaller(),
+            onInstall: { oldCopies.deleteCopies(upTo: $0.version) }
         )
+        return UpdateWindowController(model: model, oldCopies: oldCopies)
     }
 
     /// Brings the window to the front, looks for old copies and checks for updates, unless an update is being or has

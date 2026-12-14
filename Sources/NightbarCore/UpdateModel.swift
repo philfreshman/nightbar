@@ -31,17 +31,21 @@ final class UpdateModel {
     private let isDevelopmentBuild: Bool
     private let checker: UpdateChecking
     private let installer: UpdateInstalling
+    private let onInstall: @MainActor (Release) -> Void
 
+    /// `onInstall` runs once a release is installed, to clear away what the old version left behind.
     init(
         currentVersion: AppVersion?,
         isDevelopmentBuild: Bool = false,
         checker: UpdateChecking,
-        installer: UpdateInstalling
+        installer: UpdateInstalling,
+        onInstall: @escaping @MainActor (Release) -> Void = { _ in }
     ) {
         self.currentVersion = currentVersion
         self.isDevelopmentBuild = isDevelopmentBuild
         self.checker = checker
         self.installer = installer
+        self.onInstall = onInstall
     }
 
     /// True while an update is being installed or once it is installed, when checking again would only confuse:
@@ -82,6 +86,7 @@ final class UpdateModel {
         do {
             try await installer.install(release)
             state = .installed(release)
+            onInstall(release)
         } catch {
             state = .failed(message: error.localizedDescription)
         }

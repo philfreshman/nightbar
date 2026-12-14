@@ -72,6 +72,36 @@ struct UpdateModelTests {
         #expect(model.state == .installed(release))
     }
 
+    @Test func installRunsOnInstallWithRelease() async {
+        var installed: [Release] = []
+        let model = UpdateModel(
+            currentVersion: current,
+            checker: FakeChecker(result: .success(.updateAvailable(release))),
+            installer: FakeInstaller(),
+            onInstall: { installed.append($0) }
+        )
+        await model.check()
+
+        await model.installUpdate()
+
+        #expect(installed == [release])
+    }
+
+    @Test func failedInstallSkipsOnInstall() async {
+        var installed: [Release] = []
+        let model = UpdateModel(
+            currentVersion: current,
+            checker: FakeChecker(result: .success(.updateAvailable(release))),
+            installer: FakeInstaller(error: FakeError()),
+            onInstall: { installed.append($0) }
+        )
+        await model.check()
+
+        await model.installUpdate()
+
+        #expect(installed.isEmpty)
+    }
+
     @Test func failedInstallShowsError() async {
         let model = makeModel(checkResult: .success(.updateAvailable(release)), installError: FakeError())
         await model.check()

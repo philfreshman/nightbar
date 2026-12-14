@@ -12,7 +12,7 @@ struct OldCopiesSelectionTests {
     }
 
     private func oldCopies(_ copies: [AppCopy]) -> [AppCopy] {
-        OldCopiesCleaner.oldCopies(among: copies, running: [runningPath], currentVersion: current)
+        OldCopiesCleaner.oldCopies(among: copies, running: [runningPath], upTo: current)
     }
 
     @Test func keepsOlderAndSameVersionCopies() {
@@ -54,85 +54,141 @@ struct OldCopiesSelectionTests {
 }
 
 @MainActor
-struct OldCopiesModelTests {
-    private let older = AppCopy(url: URL(fileURLWithPath: "/Users/someone/Downloads/Nightbar.app"), version: nil)
+struct OldCopiesCleanerTests {
+    @Test func deleteRemovesCopiesForGood() throws {
+        let folder = try TemporaryFolder()
+        let app = folder.url.appendingPathComponent("Nightbar.app")
+        try FileManager.default.createDirectory(at: app, withIntermediateDirectories: true)
 
-    @Test func startsWithNone() {
-        #expect(OldCopiesModel(handler: FakeOldCopies(copies: [older])).state == .none)
+        try OldCopiesCleaner().delete([AppCopy(url: app, version: nil)])
+
+        #expect(!FileManager.default.fileExists(atPath: app.path))
     }
 
-    @Test func refreshFindsCopies() {
-        let model = OldCopiesModel(handler: FakeOldCopies(copies: [older]))
+    @Test func deleteReportsCopiesItCannotDelete() throws {
+        let missing = AppCopy(url: URL(fileURLWithPath: "/nonexistent/Nightbar.app"), version: nil)
+
+        #expect(throws: OldCopiesNotDeleted.self) { try OldCopiesCleaner().delete([missing]) }
+    }
+}
+
+@MainActor
+struct OldCopiesModelTests {
+    private let current = AppVersion("1.0.1")!
+    private let older = AppCopy(url: URL(fileURLWithPath: "/Users/someone/Downloads/Nightbar.app"), version: nil)
+
+    private func makeModel(_ handler: FakeOldCopies, currentVersion: AppVersion? = AppVersion("1.0.1"))
+        -> OldCopiesModel
+    {
+        OldCopiesModel(handler: handler, currentVersion: currentVersion)
+    }
+
+    @Test func startsWithNone() {
+        #expect(makeModel(FakeOldCopies(copies: [older])).state == .none)
+    }
+
+    @Test func refreshLooksUpToRunningVersion() {
+        let handler = FakeOldCopies(copies: [older])
+        let model = makeModel(handler)
 
         model.refresh()
 
         #expect(model.state == .found([older]))
+        #expect(handler.askedVersions == [current])
     }
 
     @Test func refreshFindsNone() {
-        let model = OldCopiesModel(handler: FakeOldCopies(copies: []))
+        let model = makeModel(FakeOldCopies(copies: []))
 
         model.refresh()
 
         #expect(model.state == .none)
     }
 
-    @Test func movingToTrashEndsRemoved() async {
+    @Test func refreshFindsNothingOutsideBundle() {
         let handler = FakeOldCopies(copies: [older])
-        let model = OldCopiesModel(handler: handler)
+        let model = makeModel(handler, currentVersion: nil)
+
         model.refresh()
-
-        await model.moveToTrash()
-
-        #expect(model.state == .removed)
-        #expect(handler.trashed == [[older]])
-    }
-
-    @Test func failedMoveShowsError() async {
-        let model = OldCopiesModel(handler: FakeOldCopies(copies: [older], error: TrashError()))
-        model.refresh()
-
-        await model.moveToTrash()
-
-        #expect(model.state == .failed(message: TrashError.message))
-    }
-
-    @Test func moveDoesNothingWithoutCopies() async {
-        let handler = FakeOldCopies(copies: [])
-        let model = OldCopiesModel(handler: handler)
-        model.refresh()
-
-        await model.moveToTrash()
 
         #expect(model.state == .none)
-        #expect(handler.trashed.isEmpty)
+        #expect(handler.askedVersions.isEmpty)
+    }
+
+    @Test func deletingFoundCopiesEndsDeleted() {
+        let handler = FakeOldCopies(copies: [older])
+        let model = makeModel(handler)
+        model.refresh()
+
+        model.deleteFound()
+
+        #expect(model.state == .deleted([older]))
+        #expect(handler.deleted == [[older]])
+    }
+
+    @Test func deleteFoundDoesNothingWithoutCopies() {
+        let handler = FakeOldCopies(copies: [])
+        let model = makeModel(handler)
+        model.refresh()
+
+        model.deleteFound()
+
+        #expect(model.state == .none)
+        #expect(handler.deleted.isEmpty)
+    }
+
+    @Test func deleteCopiesUpToVersionDeletesWithoutLookingFirst() {
+        let installed = AppVersion("1.1.0")!
+        let handler = FakeOldCopies(copies: [older])
+        let model = makeModel(handler)
+
+        model.deleteCopies(upTo: installed)
+
+        #expect(model.state == .deleted([older]))
+        #expect(handler.askedVersions == [installed])
+        #expect(handler.deleted == [[older]])
+    }
+
+    @Test func deleteCopiesUpToVersionLeavesStateWithoutCopies() {
+        let handler = FakeOldCopies(copies: [])
+        let model = makeModel(handler)
+
+        model.deleteCopies(upTo: current)
+
+        #expect(model.state == .none)
+        #expect(handler.deleted.isEmpty)
+    }
+
+    @Test func failedDeleteShowsError() {
+        let model = makeModel(FakeOldCopies(copies: [older], error: OldCopiesNotDeleted(copies: [older])))
+        model.refresh()
+
+        model.deleteFound()
+
+        #expect(model.state == .failed(message: OldCopiesNotDeleted(copies: [older]).localizedDescription))
     }
 }
 
-/// A failure with a fixed message, so a test can look for it in the model's state.
-private struct TrashError: LocalizedError {
-    static let message = "The Trash could not be reached."
-    var errorDescription: String? { Self.message }
-}
-
-/// Finds the same copies every time and records what it was asked to trash.
+/// Finds the same copies at every version and records what it was asked.
 @MainActor
 private final class FakeOldCopies: OldCopiesHandling {
     let copies: [AppCopy]
     let error: Error?
-    private(set) var trashed: [[AppCopy]] = []
+    private(set) var askedVersions: [AppVersion] = []
+    private(set) var deleted: [[AppCopy]] = []
 
     init(copies: [AppCopy], error: Error? = nil) {
         self.copies = copies
         self.error = error
     }
 
-    func oldCopies() -> [AppCopy] {
-        copies
+    func oldCopies(upTo version: AppVersion) -> [AppCopy] {
+        askedVersions.append(version)
+        return copies
     }
 
-    func moveToTrash(_ copies: [AppCopy]) async throws {
+    func delete(_ copies: [AppCopy]) throws {
         if let error { throw error }
-        trashed.append(copies)
+        deleted.append(copies)
     }
 }
