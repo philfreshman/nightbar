@@ -1,23 +1,23 @@
 import AppKit
 import SwiftUI
 
-/// A colour drawn as a circle, like the colour choices in System Settings. Clicking it opens the
-/// colours panel to change it.
-struct ColourCircle: View {
+/// A color drawn as a circle, like the color choices in System Settings. Clicking it opens the
+/// colors panel to change it.
+struct ColorCircle: View {
     let title: LocalizedStringKey
-    let colour: RGBColour
-    let set: (RGBColour) -> Void
+    let color: SRGBColor
+    let set: (SRGBColor) -> Void
 
-    @State private var panelTarget = ColourPanelTarget()
+    @State private var panelTarget = ColorPanelTarget()
     @Environment(\.isEnabled) private var isEnabled
 
     var body: some View {
         Button {
-            panelTarget.edit(colour, set: set)
+            panelTarget.edit(color, set: set)
         } label: {
             Circle()
-                .fill(Color(nsColor: colour.nsColor))
-                // A thin edge keeps a circle in the window's own colour visible.
+                .fill(Color(nsColor: color.nsColor))
+                // A thin edge keeps a circle in the window's own color visible.
                 .overlay(Circle().strokeBorder(.primary.opacity(0.2)))
                 .frame(width: 24, height: 24)
         }
@@ -27,28 +27,28 @@ struct ColourCircle: View {
     }
 }
 
-/// Receives the colours panel's changes while one circle edits its colour. The panel keeps only a
+/// Receives the colors panel's changes while one circle edits its color. The panel keeps only a
 /// weak reference to its target, so the circle holds on to this.
 @MainActor
-private final class ColourPanelTarget: NSObject {
-    private var set: ((RGBColour) -> Void)?
+private final class ColorPanelTarget: NSObject {
+    private var set: ((SRGBColor) -> Void)?
 
-    func edit(_ colour: RGBColour, set: @escaping (RGBColour) -> Void) {
+    func edit(_ color: SRGBColor, set: @escaping (SRGBColor) -> Void) {
         let panel = NSColorPanel.shared
-        // Listens only once the panel shows this colour: as it opens, the panel may pick the colour
+        // Listens only once the panel shows this color: as it opens, the panel may pick the color
         // selected in its own list, which is not the user's choice.
         panel.setTarget(nil)
         panel.showsAlpha = false
         panel.orderFront(nil)
-        panel.color = colour.nsColor
+        panel.color = color.nsColor
         self.set = set
         panel.setTarget(self)
-        panel.setAction(#selector(colourDidChange(_:)))
+        panel.setAction(#selector(colorDidChange(_:)))
     }
 
-    @objc private func colourDidChange(_ panel: NSColorPanel) {
-        if let colour = RGBColour(panel.color) {
-            set?(colour)
+    @objc private func colorDidChange(_ panel: NSColorPanel) {
+        if let color = SRGBColor(panel.color) {
+            set?(color)
         }
     }
 }

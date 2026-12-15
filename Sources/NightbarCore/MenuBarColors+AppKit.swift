@@ -1,36 +1,36 @@
 import AppKit
 
-extension RGBColour {
-    /// The colour as it looks in sRGB, or nil for a colour AppKit cannot show in it, such as a
+extension SRGBColor {
+    /// The color as it looks in sRGB, or nil for a color AppKit cannot show in it, such as a
     /// pattern.
-    init?(_ colour: NSColor) {
-        guard let colour = colour.usingColorSpace(.sRGB) else { return nil }
+    init?(_ color: NSColor) {
+        guard let color = color.usingColorSpace(.sRGB) else { return nil }
         self.init(
-            red: Float(colour.redComponent), green: Float(colour.greenComponent), blue: Float(colour.blueComponent))
+            red: Float(color.redComponent), green: Float(color.greenComponent), blue: Float(color.blueComponent))
     }
 
-    /// The colour for AppKit to draw, which matches it to each screen's colours.
+    /// The color for AppKit to draw, which matches it to each screen's colors.
     var nsColor: NSColor {
         NSColor(srgbRed: CGFloat(red), green: CGFloat(green), blue: CGFloat(blue), alpha: 1)
     }
 
-    /// Red, green and blue in `colourSpace`, as a screen in it shows the colour. Black and white
-    /// stay exactly 0 and 1. In a colour space that is not RGB the channels stay as they are.
-    func components(in colourSpace: NSColorSpace) -> SIMD3<Float> {
+    /// Red, green and blue in `colorSpace`, as a screen in it shows the color. Black and white
+    /// stay exactly 0 and 1. In a color space that is not RGB the channels stay as they are.
+    func components(in colorSpace: NSColorSpace) -> SIMD3<Float> {
         if self == .black { return .zero }
         if self == .white { return .one }
-        guard colourSpace.colorSpaceModel == .rgb, let colour = nsColor.usingColorSpace(colourSpace) else {
+        guard colorSpace.colorSpaceModel == .rgb, let color = nsColor.usingColorSpace(colorSpace) else {
             return SIMD3(red, green, blue)
         }
-        return SIMD3(Float(colour.redComponent), Float(colour.greenComponent), Float(colour.blueComponent))
+        return SIMD3(Float(color.redComponent), Float(color.greenComponent), Float(color.blueComponent))
     }
 }
 
-extension MenuBarColours {
-    /// The palette that draws these colours on a screen in `colourSpace`. The contrast layer
-    /// remaps what the screen shows, so its colours are the screen's own, not sRGB.
-    func palette(in colourSpace: NSColorSpace) -> ColorRemap.Palette {
+extension MenuBarColors {
+    /// The palette that draws these colors on a screen in `colorSpace`. The contrast layer
+    /// remaps what the screen shows, so its colors are the screen's own, not sRGB.
+    func palette(in colorSpace: NSColorSpace) -> ColorRemap.Palette {
         ColorRemap.Palette(
-            background: background.components(in: colourSpace), text: effectiveText.components(in: colourSpace))
+            background: background.components(in: colorSpace), text: effectiveText.components(in: colorSpace))
     }
 }
