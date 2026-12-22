@@ -42,7 +42,7 @@ final class ColorsWindowController: NSObject {
 
     private func makeWindow() -> NSWindow {
         let window = NSWindow(contentViewController: NSHostingController(rootView: ColorsView(model: model)))
-        window.title = "Menu Bar Colors"
+        window.title = "Colors"
         window.styleMask = [.titled, .closable]
         window.isReleasedWhenClosed = false
         window.delegate = self
