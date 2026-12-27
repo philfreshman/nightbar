@@ -53,6 +53,7 @@
 
 .topbar-links {
     display: flex;
+    align-items: center;
     gap: 26px;
     font-family: var(--font-mono);
     font-size: 0.75rem;
@@ -70,8 +71,28 @@
     color: var(--chalk);
 }
 
+/* The star lights up under the pointer, like a starred repository on GitHub. */
+.star-link path {
+    transition:
+        fill 0.2s,
+        stroke 0.2s;
+}
+
+.star-link:is(:hover, :focus-visible) path {
+    fill: var(--accent);
+    stroke: var(--accent);
+}
+
 @media (max-width: 720px) {
     .topbar-links .section-link {
         display: none;
+    }
+}
+
+/* The full label does not fit next to the brand on the narrowest phones; screen readers keep it. */
+@media (max-width: 400px) {
+    .star-link-place {
+        position: absolute;
+        clip-path: inset(50%);
     }
 }

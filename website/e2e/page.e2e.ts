@@ -90,6 +90,23 @@ test.describe('the landing page', () => {
         )
     })
 
+    test('asks for a star in the top bar', async ({ page }) => {
+        const starLink = page
+            .getByRole('navigation', { name: 'Site' })
+            .getByRole('link', { name: 'Star on GitHub' })
+
+        await expect(starLink).toBeVisible()
+        await expect(starLink).toHaveAttribute('href', links.repository)
+    })
+
+    test('keeps the star link on screen on the narrowest phones', async ({ page }) => {
+        await page.setViewportSize({ width: 320, height: 700 })
+
+        await expect(page.getByRole('link', { name: 'Star on GitHub' })).toBeInViewport({
+            ratio: 1,
+        })
+    })
+
     test('scrolls to a section from the hero and the footer', async ({ page }) => {
         await expectLinkScrollsTo(
             page,
