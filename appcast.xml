@@ -4,18 +4,25 @@
         <title>Nightbar</title>
         <link>https://philfreshman.github.io/nightbar/appcast.xml</link>
         <item>
-            <title>Nightbar 1.2.1</title>
-            <pubDate>Mon, 21 Dec 2026 08:22:35 +0000</pubDate>
-            <sparkle:version>19</sparkle:version>
-            <sparkle:shortVersionString>1.2.1</sparkle:shortVersionString>
+            <title>Nightbar 1.2.2</title>
+            <pubDate>Sun, 27 Dec 2026 14:09:14 +0000</pubDate>
+            <sparkle:version>20</sparkle:version>
+            <sparkle:shortVersionString>1.2.2</sparkle:shortVersionString>
             <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
-            <sparkle:fullReleaseNotesLink>https://github.com/philfreshman/nightbar/releases/tag/v1.2.1</sparkle:fullReleaseNotesLink>
-            <description sparkle:format="markdown"><![CDATA[## [1.2.1](https://github.com/philfreshman/nightbar/compare/v1.2.0...v1.2.1) (2026-12-21)
+            <sparkle:fullReleaseNotesLink>https://github.com/philfreshman/nightbar/releases/tag/v1.2.2</sparkle:fullReleaseNotesLink>
+            <description sparkle:format="markdown"><![CDATA[## [1.2.2](https://github.com/philfreshman/nightbar/compare/v1.2.1...v1.2.2) (2026-12-27)
+
+### Features
+
+* **website:** ask for a GitHub star in the top bar ([1f035b4](https://github.com/philfreshman/nightbar/commit/1f035b414b6dae2463fd045707254ae39682eec2))
 
 ### Bug Fixes
 
-* read the menu bar's appearance while Nightbar's icon is hidden ([b296672](https://github.com/philfreshman/nightbar/commit/b2966727b6c04c35bff22ad471ad0cc2c57b3e90))]]></description>
-            <enclosure url="https://github.com/philfreshman/nightbar/releases/download/v1.2.1/Nightbar.zip" length="2219721" type="application/octet-stream" sparkle:edSignature="hZ+QPe/s7TjdRAJAuaWYeOIcmcdOuSSHGzSx0qN+po8ZfersVa0+Tv6+ABvsdiN5vnw6W9300wONJXEDf1aDAA=="/>
+* **deps:** update all dependencies ([0cd14ba](https://github.com/philfreshman/nightbar/commit/0cd14bae9ae40ae76d6a9ac7e0179affed288212))
+* open the colors window in front of other apps ([f1d4320](https://github.com/philfreshman/nightbar/commit/f1d4320fe4418cce450df98dac1b789b0b11d8e2))
+* open the colors window in the middle of the screen ([de0a4af](https://github.com/philfreshman/nightbar/commit/de0a4afb829a22c07f3f0d64775dcec7e33cf293))
+* open the colors window with nothing focused ([c74aa12](https://github.com/philfreshman/nightbar/commit/c74aa12320c7adca7eccd7231b5c1a7d95e95893))]]></description>
+            <enclosure url="https://github.com/philfreshman/nightbar/releases/download/v1.2.2/Nightbar.zip" length="2220376" type="application/octet-stream" sparkle:edSignature="l1MdjSodoSlkWYl8ltGlhC7PpD5MfeHZhcb3wsTz6iB2NEAz04GzoZM847QZMe6xbFt708jlmNpTwlDp2dBRDg=="/>
         </item>
     </channel>
 </rss>
