@@ -12,7 +12,10 @@ export function renderTopbar(landingPage: LandingPagePath): string {
             <nav class="topbar-links" aria-label="Site">
                 <a class="section-link" href="${landingPage}#how">How it works</a>
                 <a class="section-link" href="${landingPage}#install">Install</a>
-                <a href="${links.repository}">GitHub</a>
+                <a class="chip star-link" href="${links.repository}">
+                    ${icon('star', { size: 14 })}
+                    <span>Star<span class="star-link-place"> on GitHub</span></span>
+                </a>
             </nav>
         </header>
     `

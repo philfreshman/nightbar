@@ -16,6 +16,10 @@
 </p>
 
 <p align="center">
+  ⭐ If you like Nightbar, give it a star. It helps other people find it.
+</p>
+
+<p align="center">
   <img src=".github/assets/demo.gif" width="830" alt="A Mac desktop with a violet wallpaper. The cursor opens the Nightbar menu and switches Nightbar on: the menu bar turns black with white icons and the notch disappears. Then it switches on rounded corners below the bar, and switches Nightbar off again.">
 </p>
 

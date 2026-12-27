@@ -175,6 +175,14 @@ const shapes = {
             />
         `),
     },
+    star: {
+        viewBox: '0 0 24 24',
+        content: line(/* HTML */ `
+            <path
+                d="M12 3.5l2.63 5.33 5.87.85-4.25 4.15 1 5.85L12 16.92l-5.25 2.76 1-5.85L3.5 9.68l5.87-.85z"
+            />
+        `),
+    },
     github: {
         viewBox: '0 0 16 16',
         content: /* HTML */ `
