@@ -35,7 +35,7 @@
     background: var(--coal);
 }
 
-.points p {
+.points article p {
     margin: 10px 0 0;
     color: var(--fog);
     font-size: 0.96875rem;
