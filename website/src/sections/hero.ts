@@ -24,11 +24,14 @@ export function renderHero(): string {
         <section class="hero" aria-labelledby="hero-title">
             <div class="hero-head">
                 ${icon('mark', { className: 'hero-mark' })}
-                <p class="kicker">Free · source available · every display</p>
-                <h1 id="hero-title">A black menu bar<br />for <span class="accent">macOS</span></h1>
+                <p class="kicker">Free Mac app · source available</p>
+                <h1 id="hero-title">
+                    Hide the notch<br />Go black with
+                    <span class="accent">Nightbar</span>
+                </h1>
                 <p class="lede">
-                    White icons on solid black, on any wallpaper. The notch disappears, your
-                    wallpaper stays untouched.
+                    Nightbar turns the macOS menu bar solid black with white icons. The MacBook
+                    notch blends in, and your wallpaper stays untouched.
                 </p>
                 ${renderGetNightbar(ids.installCommand)}
                 <div class="actions">

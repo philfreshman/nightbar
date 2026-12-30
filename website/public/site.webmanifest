@@ -1,7 +1,7 @@
 {
     "name": "Nightbar",
     "short_name": "Nightbar",
-    "description": "A black menu bar for macOS, with white icons on any wallpaper and every screen.",
+    "description": "A black menu bar for macOS that hides the MacBook notch, with white icons on any wallpaper.",
     "start_url": "/",
     "display": "browser",
     "background_color": "#050506",

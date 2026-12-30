@@ -24,8 +24,8 @@ describe('renderPage', () => {
         const headings = page.querySelectorAll('h1')
 
         expect(headings).toHaveLength(1)
-        expect(headings[0].textContent).toContain('A black menu bar')
-        expect(headings[0].querySelector('.accent')?.textContent).toBe('macOS')
+        expect(headings[0].textContent).toContain('Hide the notch')
+        expect(headings[0].querySelector('.accent')?.textContent).toBe('Nightbar')
     })
 
     it('renders every section in order', () => {
@@ -33,7 +33,14 @@ describe('renderPage', () => {
             (section) => section.className,
         )
 
-        expect(sections).toEqual(['hero', 'points', 'how', 'menu-section', 'install'])
+        expect(sections).toEqual(['hero', 'points', 'how', 'menu-section', 'questions', 'install'])
+    })
+
+    it('numbers the sections in order', () => {
+        const numbers = [...page.querySelectorAll('.eyebrow span')].map((span) => span.textContent)
+
+        expect(numbers.length).toBeGreaterThan(0)
+        expect(numbers).toEqual(numbers.map((_, index) => `0${index + 1}`))
     })
 
     it('renders every element the browser scripts look up', () => {

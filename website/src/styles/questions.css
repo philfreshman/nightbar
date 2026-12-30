@@ -1,0 +1,56 @@
+/* Questions: closed rows that share their hairlines, so the page stays short. */
+.questions-list {
+    border-top: 1px solid var(--rail);
+}
+
+.questions details + details {
+    border-top: 1px solid var(--rail);
+}
+
+.questions summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+    padding: 22px var(--pad);
+    list-style: none;
+    cursor: pointer;
+}
+
+.questions summary::-webkit-details-marker {
+    display: none;
+}
+
+/* The rows run from rail to rail, so the focus ring goes inside them. */
+.questions summary:focus-visible {
+    outline-offset: -3px;
+}
+
+.questions summary::after {
+    content: '+';
+    flex: none;
+    font-family: var(--font-mono);
+    font-size: 1.25rem;
+    line-height: 1;
+    color: var(--accent);
+}
+
+.questions details[open] summary::after {
+    content: '−';
+}
+
+.questions h3 {
+    font-size: 1.1875rem;
+}
+
+.questions p:not(.eyebrow) {
+    max-width: 44em;
+    margin: 0;
+    padding: 0 var(--pad) 26px;
+    color: var(--fog);
+    font-size: 0.96875rem;
+}
+
+.questions a:hover {
+    color: var(--chalk);
+}
