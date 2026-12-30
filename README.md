@@ -5,8 +5,8 @@
 <h1 align="center">Nightbar</h1>
 
 <p align="center">
-  <strong>A black menu bar for macOS.</strong><br>
-  White icons on solid black, on any wallpaper. The notch disappears, your wallpaper stays untouched.
+  <strong>A black menu bar that hides the notch.</strong><br>
+  Nightbar turns the macOS menu bar solid black with white icons. The MacBook notch blends in, and your wallpaper stays untouched.
 </p>
 
 <p align="center">
@@ -25,8 +25,8 @@
 
 ## Why Nightbar
 
-- **Readable at a glance.** White icons on solid black, whatever the wallpaper.
-- **The notch blends in.** The cut-out disappears into one clean edge.
+- **The notch blends in.** On MacBook Pro and MacBook Air, the cutout disappears into one clean black edge.
+- **Readable on any wallpaper.** White icons on solid black, instead of a see-through menu bar.
 - **Your wallpaper stays yours.** Never edited or replaced. Turn Nightbar off and it is all back.
 
 ## How it works
