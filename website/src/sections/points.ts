@@ -8,14 +8,14 @@ interface Point {
 
 const points: Point[] = [
     {
-        icon: 'contrast',
-        title: 'Readable at a glance',
-        text: 'White icons on solid black, whatever the wallpaper.',
-    },
-    {
         icon: 'notch',
         title: 'The notch blends in',
-        text: 'The cut-out disappears into one clean edge.',
+        text: 'On MacBook Pro and MacBook Air, the cutout disappears into one clean black edge.',
+    },
+    {
+        icon: 'contrast',
+        title: 'Readable on any wallpaper',
+        text: 'White icons on solid black, instead of a see-through menu bar.',
     },
     {
         icon: 'wallpaper',
@@ -42,7 +42,7 @@ export function renderPoints(): string {
         <section class="points" aria-labelledby="points-title">
             <div class="section-head">
                 <p class="eyebrow"><span>01</span> Why Nightbar</p>
-                <h2 id="points-title">Less glare up top.</h2>
+                <h2 id="points-title">No notch. No glare.</h2>
             </div>
             <div class="points-grid">${points.map(renderPoint).join('')}</div>
         </section>

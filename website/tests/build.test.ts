@@ -82,7 +82,17 @@ describe('production build', () => {
 
     it('prerenders the page into index.html', () => {
         expect(output.html).not.toContain('<!--page-->')
-        expect(document.querySelector('body > main#top h1 .accent')?.textContent).toBe('macOS')
+        expect(document.querySelector('body > main#top h1 .accent')?.textContent).toBe('notch')
+    })
+
+    it('describes the app to search engines in valid structured data', () => {
+        const script = document.querySelector('script[type="application/ld+json"]')
+        const data = JSON.parse(script?.textContent ?? '') as { '@graph': { '@type': string }[] }
+
+        expect(data['@graph'].map((entry) => entry['@type'])).toEqual([
+            'WebSite',
+            'SoftwareApplication',
+        ])
     })
 
     it('inlines the stylesheet with every section bundled in', () => {
@@ -96,6 +106,7 @@ describe('production build', () => {
             '.screen',
             '.camera',
             '.menu-mock',
+            '.questions',
             '.steps',
             '.footer',
         ]) {

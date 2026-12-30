@@ -61,11 +61,12 @@ test.describe('the landing page', () => {
         await expect(page).toHaveTitle(/Nightbar/)
         const title = page.getByRole('heading', { level: 1 })
         await expect(title).toContainText('A black menu bar')
-        await expect(title).toContainText('macOS')
+        await expect(title).toContainText('notch')
         for (const heading of [
-            'Less glare up top.',
+            'No notch. No glare.',
             'Three layers. One of them is ours.',
             'That is the whole menu.',
+            'Good to know.',
             'Download, drag, done.',
         ]) {
             await expect(page.getByRole('heading', { level: 2, name: heading })).toBeAttached()
@@ -159,6 +160,14 @@ test.describe('the landing page', () => {
         await expect(button).toContainText('Copied')
         await expect(page.getByRole('status').first()).toHaveText('Install command copied')
         expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(installCommand)
+    })
+
+    test('opens an answer when its question is clicked', async ({ page }) => {
+        const answer = page.getByText('the black notch blends into it')
+
+        await expect(answer).toBeHidden()
+        await page.getByText('How do I hide the notch on a MacBook?').click()
+        await expect(answer).toBeVisible()
     })
 
     test('pauses and plays the demo', async ({ page }) => {

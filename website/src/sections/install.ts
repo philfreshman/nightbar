@@ -37,7 +37,7 @@ export function renderInstall(): string {
     return /* HTML */ `
         <section class="install" id="install" aria-labelledby="install-title">
             <div class="section-head">
-                <p class="eyebrow"><span>04</span> Install</p>
+                <p class="eyebrow"><span>05</span> Install</p>
                 <h2 id="install-title">Download, drag, done.</h2>
             </div>
             <ol class="steps" role="list">

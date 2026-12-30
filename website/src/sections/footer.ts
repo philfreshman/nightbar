@@ -20,6 +20,7 @@ function landingPageGroup(landingPage: LandingPagePath): LinkGroup {
         title: landingPage === '' ? 'On this page' : 'Nightbar',
         links: [
             { label: 'How it works', href: `${landingPage}#how` },
+            { label: 'Questions', href: `${landingPage}#questions` },
             { label: 'Install', href: `${landingPage}#install` },
         ],
     }
@@ -40,7 +41,9 @@ export function renderFooter(landingPage: LandingPagePath): string {
             <div class="footer-top">
                 <div class="footer-brand">
                     ${icon('mark', { className: 'brand-mark' })}
-                    <p>A black menu bar for macOS.<br />Free, with public source code.</p>
+                    <p>
+                        A black menu bar that hides the notch.<br />Free, with public source code.
+                    </p>
                 </div>
                 ${[projectGroup, landingPageGroup(landingPage)].map(renderGroup).join('')}
             </div>

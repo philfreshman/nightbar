@@ -25,7 +25,7 @@ describe('renderPage', () => {
 
         expect(headings).toHaveLength(1)
         expect(headings[0].textContent).toContain('A black menu bar')
-        expect(headings[0].querySelector('.accent')?.textContent).toBe('macOS')
+        expect(headings[0].querySelector('.accent')?.textContent).toBe('notch')
     })
 
     it('renders every section in order', () => {
@@ -33,7 +33,7 @@ describe('renderPage', () => {
             (section) => section.className,
         )
 
-        expect(sections).toEqual(['hero', 'points', 'how', 'menu-section', 'install'])
+        expect(sections).toEqual(['hero', 'points', 'how', 'menu-section', 'questions', 'install'])
     })
 
     it('renders every element the browser scripts look up', () => {
