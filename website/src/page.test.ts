@@ -24,8 +24,8 @@ describe('renderPage', () => {
         const headings = page.querySelectorAll('h1')
 
         expect(headings).toHaveLength(1)
-        expect(headings[0].textContent).toContain('A black menu bar')
-        expect(headings[0].querySelector('.accent')?.textContent).toBe('notch')
+        expect(headings[0].textContent).toContain('Hide the notch')
+        expect(headings[0].querySelector('.accent')?.textContent).toBe('Nightbar')
     })
 
     it('renders every section in order', () => {

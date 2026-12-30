@@ -86,7 +86,7 @@ describe('production build', () => {
 
     it('prerenders the page into index.html', () => {
         expect(output.html).not.toContain('<!--page-->')
-        expect(document.querySelector('body > main#top h1 .accent')?.textContent).toBe('notch')
+        expect(document.querySelector('body > main#top h1 .accent')?.textContent).toBe('Nightbar')
     })
 
     it('describes the app to search engines in valid structured data', () => {

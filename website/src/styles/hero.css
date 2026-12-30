@@ -49,7 +49,7 @@
 
 .hero h1 {
     /* Part rem, part vw, so the text still grows when the visitor zooms in. */
-    font-size: clamp(3rem, 0.9rem + 6.4vw, 6.75rem);
+    font-size: clamp(2.5rem, 0.5rem + 5.4vw, 5rem);
     font-weight: 600;
     line-height: 0.92;
     letter-spacing: -0.038em;

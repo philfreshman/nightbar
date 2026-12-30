@@ -26,7 +26,8 @@ export function renderHero(): string {
                 ${icon('mark', { className: 'hero-mark' })}
                 <p class="kicker">Free Mac app · source available</p>
                 <h1 id="hero-title">
-                    A black menu bar<br />that hides the <span class="accent">notch</span>
+                    Hide the notch<br />Go black with
+                    <span class="accent">Nightbar</span>
                 </h1>
                 <p class="lede">
                     Nightbar turns the macOS menu bar solid black with white icons. The MacBook

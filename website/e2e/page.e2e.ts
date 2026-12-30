@@ -60,8 +60,8 @@ test.describe('the landing page', () => {
     test('shows the title, headings and install command', async ({ page }) => {
         await expect(page).toHaveTitle(/Nightbar/)
         const title = page.getByRole('heading', { level: 1 })
-        await expect(title).toContainText('A black menu bar')
-        await expect(title).toContainText('notch')
+        await expect(title).toContainText('Hide the notch')
+        await expect(title).toContainText('Go black with Nightbar')
         for (const heading of [
             'No notch. No glare.',
             'Three layers. One of them is ours.',
@@ -225,7 +225,7 @@ test.describe('the not found page', () => {
 
         await page.getByRole('link', { name: 'Back to Nightbar' }).click()
         await expect(page).toHaveURL(/\/$/)
-        await expect(page.getByRole('heading', { level: 1 })).toContainText('A black menu bar')
+        await expect(page.getByRole('heading', { level: 1 })).toContainText('Hide the notch')
     })
 
     test('leads to a section of the landing page', async ({ page }) => {
