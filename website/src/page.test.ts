@@ -36,6 +36,13 @@ describe('renderPage', () => {
         expect(sections).toEqual(['hero', 'points', 'how', 'menu-section', 'questions', 'install'])
     })
 
+    it('numbers the sections in order', () => {
+        const numbers = [...page.querySelectorAll('.eyebrow span')].map((span) => span.textContent)
+
+        expect(numbers.length).toBeGreaterThan(0)
+        expect(numbers).toEqual(numbers.map((_, index) => `0${index + 1}`))
+    })
+
     it('renders every element the browser scripts look up', () => {
         for (const id of Object.values(ids)) {
             expect(page.querySelectorAll(`#${id}`), `#${id}`).toHaveLength(1)

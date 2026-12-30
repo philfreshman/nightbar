@@ -63,6 +63,10 @@ function inlineStylesheet(document: Document): string {
     return [...document.querySelectorAll('head style')].map((style) => style.textContent).join('')
 }
 
+function metaContent(document: Document, attribute: string): string | null | undefined {
+    return document.querySelector(`meta[${attribute}]`)?.getAttribute('content')
+}
+
 function contentSecurityPolicy(document: Document): string {
     return (
         document
@@ -87,12 +91,24 @@ describe('production build', () => {
 
     it('describes the app to search engines in valid structured data', () => {
         const script = document.querySelector('script[type="application/ld+json"]')
-        const data = JSON.parse(script?.textContent ?? '') as { '@graph': { '@type': string }[] }
+        const data = JSON.parse(script?.textContent ?? '') as {
+            '@graph': { '@type': string; description?: string }[]
+        }
 
         expect(data['@graph'].map((entry) => entry['@type'])).toEqual([
             'WebSite',
             'SoftwareApplication',
         ])
+        expect(data['@graph'][1].description).toBe(metaContent(document, 'name="description"'))
+    })
+
+    it('gives X the same share preview as Open Graph', () => {
+        for (const name of ['title', 'description', 'image', 'image:alt']) {
+            const openGraph = metaContent(document, `property="og:${name}"`)
+
+            expect(openGraph, name).toBeTruthy()
+            expect(metaContent(document, `name="twitter:${name}"`), name).toBe(openGraph)
+        }
     })
 
     it('inlines the stylesheet with every section bundled in', () => {
